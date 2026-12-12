@@ -1,5 +1,7 @@
 # Billdesk
 
+**English** · [简体中文](README.zh-CN.md)
+
 Billdesk is a local-first invoice workbench. Use the Flutter desktop app to import, classify, review, link and export invoices and receipts. The workspace service stores originals, extracted fields and review history in SQLite on the computer running the service. A phone can pair with it to capture receipts for the same ledger.
 
 Start with the [Chinese desktop quickstart](docs/quickstart.zh-CN.md). Use fictional documents for a first run. To run from source, see [service setup](#start-the-shared-service-from-source). For a shared ledger, see [office network setup](#open-the-workspace-on-the-office-network).
@@ -315,10 +317,15 @@ flutter analyze
 flutter test
 ```
 
-Run the isolated macOS desktop end-to-end checks with temporary ledgers, ephemeral ports and bundled samples.
+Return to the repository root and run the isolated macOS desktop end-to-end checks with temporary ledgers, ephemeral ports and bundled samples.
 
 ```sh
 .venv/bin/python scripts/verify_macos_app.py --app releases/macos/Billdesk.app
-.venv/bin/python scripts/rehearse_local_update.py --app releases/macos/Billdesk.app
 cd mobile && BILLDESK_BACKEND_DIR="$PWD/.." BILLDESK_PYTHON="$PWD/../.venv/bin/python" BILLDESK_MODELS="$PWD/../models" flutter test integration_test/desktop_e2e_test.dart -d macos
+```
+
+The optional upgrade rehearsal requires a separate `0.4.1` app bundle. Substitute the path to that bundle below.
+
+```sh
+.venv/bin/python scripts/rehearse_local_update.py --app /path/to/0.4.1/Billdesk.app
 ```

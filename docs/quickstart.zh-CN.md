@@ -25,11 +25,11 @@
 2. 在桌面端的「连接设置」中填写办公室的 HTTPS 地址。其他电脑无法使用管理员电脑的 `127.0.0.1` 地址。
 3. 在登录页选择「使用邀请链接激活」，粘贴完整链接，核对邮箱并设置密码。地址不匹配时，先切换到邀请对应的工作台。
 
-桌面版默认保留邀请引导页和手机配对页。需要浏览器工作台的团队可继续使用原有独立部署，或在打包时加上 `--legacy-web`。管理员可在独立服务启动时设置 `BILLDESK_LEGACY_WEB=0` 关闭旧工作台。切换模式时沿用原有账本目录，详见[运行模式](../README.md#desktop-and-shared-service-modes)。
+桌面版默认保留邀请引导页和手机配对页。需要浏览器工作台的团队可继续使用原有独立部署，或在打包时加上 `--legacy-web`。管理员可在独立服务启动时设置 `BILLDESK_LEGACY_WEB=0` 关闭旧工作台。切换模式时沿用原有账本目录，详见[运行模式](../README.zh-CN.md#运行模式)。
 
 ## 用样例跑通一次
 
-1. 使用 macOS Apple Silicon 版 `Billdesk.app`。如需从源码打包，参照 [macOS 构建说明](../README.md#build-and-package-on-macos)。
+1. 使用 macOS Apple Silicon 版 `Billdesk.app`。如需从源码打包，参照 [macOS 构建说明](../README.zh-CN.md#macos-构建与打包)。
 2. 打开青账，按首次启动提示创建管理员。
 3. 进入「收件箱」，点击「载入示例」，或者手动导入 [办公用品 PDF](../mobile/assets/samples/office.pdf) 与 [运输收据图片](../mobile/assets/samples/freight.png)。样例为虚构票据。
 4. 打开其中一张票，在原件旁核对日期、金额、币种和费用归属，补齐提示字段后点击「确认复核」。
@@ -39,4 +39,4 @@
 
 桌面版默认把账本放在应用支持目录下的 `billdesk-workspace`。管理员可在「设置 → 数据与备份」创建备份。默认的本地识别可以离线工作。启用云端 AI 补全并发起补全时，识别出的票面文本会发送给配置的模型服务。
 
-需要和同事共用账本时，参照 [办公室共享账本配置](../README.md#open-the-workspace-on-the-office-network)。需要手机拍票时，参照 [手机配对](../README.md#connect-the-phone)。
+需要和同事共用账本时，参照 [办公室共享账本配置](../README.zh-CN.md#配置办公室共享账本)。需要手机拍票时，参照 [手机配对](../README.zh-CN.md#手机配对)。
