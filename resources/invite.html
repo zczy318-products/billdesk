@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN" data-flow="member">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ef">
+    <title data-en="Billdesk Desktop">${title}</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f6f5ef; color: #20241e; font: 1rem/1.65 system-ui, sans-serif; }
+      main { max-width: 30rem; margin: 0 auto; padding: 2.5rem 1.5rem; }
+      header { padding-bottom: .65rem; border-bottom: 2px solid; font-weight: 750; }
+      h1 { font-size: 2rem; line-height: 1.2; margin: 1.5rem 0 .65rem; }
+      p { margin: .6rem 0 1rem; }
+      button { display: block; width: 100%; margin: .65rem 0; padding: .7rem;
+        background: #252e27; color: white; border: 1px solid #252e27;
+        border-radius: 3px; font: inherit; font-weight: 650; text-align: center; text-decoration: none; }
+      textarea { width: 100%; padding: .65rem; resize: none; font: inherit; }
+      header { display: flex; align-items: center; justify-content: space-between; }
+      select { font: inherit; padding: .35rem; }
+      #address { overflow-wrap: anywhere; }
+      #status { color: #394e3f; }
+      [hidden] { display: none !important; }
+    </style>
+    <script defer src="/invite.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span data-en="Billdesk">${brand}</span>
+        <select id="language" aria-label="${language}">
+          <option value="zh-CN" lang="zh-CN">${chinese}</option>
+          <option value="en" lang="en">English</option>
+        </select>
+      </header>
+      <h1 data-en="Billdesk Desktop">${title}</h1>
+      <p id="guide" data-en="Open Billdesk on your computer. To join an office workspace, enter its address in Connection settings.">${guide}</p>
+      <p><strong id="address" dir="ltr"></strong></p>
+      <div id="handoff" hidden>
+        <button type="button" id="copy" data-en="Copy invitation link">${copy}</button>
+        <p id="status" role="status"></p>
+        <label id="manual" hidden><span data-en="Select and copy the entire link">${select}</span><textarea id="link" rows="3" readonly spellcheck="false"></textarea></label>
+      </div>
+      <template id="messages">
+        <span data-key="invite" data-en="Copy the link. In Billdesk, connect to this workspace in Connection settings. Select Activate with link on the sign-in screen and paste the link.">${invite}</span>
+        <span data-key="copied" data-en="Copied. Open Billdesk to continue.">${copied}</span>
+        <span data-key="manual" data-en="Copy the link below manually.">${manual}</span>
+      </template>
+    </main>
+  </body>
+</html>

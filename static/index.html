@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#e6e6e4" />
+    <title data-i18n="billdeskSharedWorkspace"></title>
+    <link rel="icon" href="/assets/ledger-mark.png" />
+    <link rel="stylesheet" href="/static/style.css?v=20261212-languages" />
+    <script type="module" src="/static/app.js?v=20261212-languages"></script>
+  </head>
+  <body>
+    <section id="authView" class="auth-shell" hidden data-i18n-aria-label="workspaceAuthentication">
+      <div class="auth-card">
+        <div class="brand auth-brand">
+          <img src="/assets/ledger-mark.png" width="32" height="32" alt="" />
+          <strong data-i18n="billdesk"></strong><span data-i18n="sharedWorkspace"></span>
+          <select class="language-picker" data-language data-i18n-aria-label="language">
+            <option value="zh-CN" lang="zh-CN" data-i18n="simplifiedChinese"></option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </div>
+
+        <div id="authLoading" class="auth-state" role="status">
+          <p data-i18n="checkingYourSession"></p>
+        </div>
+
+        <section id="setupPanel" class="auth-panel" hidden aria-labelledby="setupTitle">
+          <header class="auth-head">
+            <h1 id="setupTitle" tabindex="-1" data-i18n="createAWorkspaceAdministrator"></h1>
+            <p class="auth-lead" data-i18n="setupInstructions"></p>
+          </header>
+          <div id="setupAlert" class="auth-alert" role="alert" tabindex="-1" hidden></div>
+          <form id="setupForm" novalidate>
+            <div class="auth-field">
+              <label for="setupToken" data-i18n="localSetupCode"></label>
+              <input
+                id="setupToken"
+                name="bootstrap_token"
+                type="password"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                aria-describedby="setupTokenHint setupTokenErr"
+              />
+              <small id="setupTokenHint" class="field-hint"><span data-i18n="copyTheSetupCodeFrom"></span> <code>bootstrap.token</code> <span data-i18n="inTheBilldeskDataFolder"></span></small>
+              <small id="setupTokenErr" class="field-error"></small>
+            </div>
+            <div class="auth-field">
+              <label for="setupEmail" data-i18n="workEmail"></label>
+              <input
+                id="setupEmail"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="username"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                aria-describedby="setupEmailHint setupEmailErr"
+              />
+              <small id="setupEmailHint" class="field-hint" data-i18n="inviteDomainHint"></small>
+              <small id="setupEmailErr" class="field-error"></small>
+            </div>
+            <div class="auth-field">
+              <label for="setupPassword" data-i18n="setPassword"></label>
+              <div class="password-wrap">
+                <input
+                  id="setupPassword"
+                  name="password"
+                  type="password"
+                  minlength="10"
+                  maxlength="128"
+                  autocomplete="new-password"
+                  required
+                  aria-describedby="setupPasswordHint setupPasswordErr"
+                />
+                <button
+                  type="button"
+                  class="outline password-toggle"
+                  data-toggle-password="setupPassword"
+                  aria-pressed="false"
+                  data-i18n-aria-label="showNewPassword" data-i18n="show"
+                ></button>
+              </div>
+              <small id="setupPasswordHint" class="field-hint" data-i18n="useAtLeast10CharactersWe"></small>
+              <small id="setupPasswordErr" class="field-error"></small>
+            </div>
+            <div class="auth-field">
+              <label for="setupConfirm" data-i18n="confirmPassword"></label>
+              <div class="password-wrap">
+                <input
+                  id="setupConfirm"
+                  name="confirm_password"
+                  type="password"
+                  minlength="10"
+                  maxlength="128"
+                  autocomplete="new-password"
+                  required
+                  aria-describedby="setupConfirmErr"
+                />
+                <button
+                  type="button"
+                  class="outline password-toggle"
+                  data-toggle-password="setupConfirm"
+                  aria-pressed="false"
+                  data-i18n-aria-label="showPasswordConfirmation" data-i18n="show"
+                ></button>
+              </div>
+              <small id="setupConfirmErr" class="field-error"></small>
+            </div>
+            <div class="auth-actions">
+              <button type="submit" id="setupSubmit" class="primary" data-i18n="finishSetupAndOpenWorkspace"></button>
+            </div>
+          </form>
+        </section>
+
+        <section id="loginPanel" class="auth-panel" hidden aria-labelledby="loginTitle">
+          <header class="auth-head">
+            <h1 id="loginTitle" tabindex="-1" data-i18n="signInToYourWorkspace"></h1>
+          </header>
+          <p id="loginNotice" class="auth-notice" role="status" hidden></p>
+          <div id="loginAlert" class="auth-alert" role="alert" tabindex="-1" hidden></div>
+          <form id="loginForm" novalidate>
+            <div class="auth-field">
+              <label for="loginEmail" data-i18n="workEmail"></label>
+              <input
+                id="loginEmail"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="username"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                aria-describedby="loginEmailErr"
+              />
+              <small id="loginEmailErr" class="field-error"></small>
+            </div>
+            <div class="auth-field">
+              <label for="loginPassword" data-i18n="password"></label>
+              <div class="password-wrap">
+                <input
+                  id="loginPassword"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                  aria-describedby="loginPasswordErr"
+                />
+                <button
+                  type="button"
+                  class="outline password-toggle"
+                  data-toggle-password="loginPassword"
+                  aria-pressed="false"
+                  data-i18n-aria-label="showSignInPassword" data-i18n="show"
+                ></button>
+              </div>
+              <small id="loginPasswordErr" class="field-error"></small>
+            </div>
+            <div class="auth-actions">
+              <button type="submit" id="loginSubmit" class="primary" data-i18n="signIn"></button>
+            </div>
+          </form>
+          <p class="auth-foot" data-i18n="newHereAskYourAdministratorFor"></p>
+        </section>
+
+        <section id="invitePanel" class="auth-panel" hidden aria-labelledby="inviteTitle">
+          <header class="auth-head">
+            <h1 id="inviteTitle" tabindex="-1" data-i18n="activateYourWorkspaceAccount"></h1>
+            <p id="inviteSummary" class="auth-lead" data-i18n="checkYourInvitedEmailAddressAnd"></p>
+          </header>
+          <div id="inviteChecking" class="auth-state" role="status" hidden>
+            <p data-i18n="checkingInvitationLink"></p>
+          </div>
+          <div id="inviteSignedInNote" class="auth-alert" hidden>
+            <p id="inviteSignedInText"></p>
+            <div class="auth-inline-actions">
+              <button type="button" id="inviteReturnApp" class="primary" data-i18n="returnToCurrentWorkspace"></button>
+              <button type="button" id="inviteSwitchAccount" class="outline" data-i18n="signOutAndAcceptInvitation"></button>
+            </div>
+          </div>
+          <div id="inviteInvalid" class="auth-alert" role="alert" tabindex="-1" hidden>
+            <p id="inviteInvalidText" data-i18n="invalidInvite"></p>
+            <div class="auth-inline-actions">
+              <button type="button" id="inviteBackLogin" class="outline" data-i18n="backToSignIn"></button>
+            </div>
+          </div>
+          <div id="inviteAlert" class="auth-alert" role="alert" tabindex="-1" hidden></div>
+          <form id="inviteForm" novalidate hidden>
+            <div class="auth-field">
+              <label for="inviteEmail" data-i18n="invitedWorkEmail"></label>
+              <input
+                id="inviteEmail"
+                name="email"
+                type="email"
+                autocomplete="username"
+                readonly
+                aria-describedby="inviteEmailHint"
+              />
+              <small id="inviteEmailHint" class="field-hint" data-i18n="thisLinkCanOnlyBeUsed"></small>
+            </div>
+            <div class="auth-field">
+              <label for="invitePassword" data-i18n="setPassword"></label>
+              <div class="password-wrap">
+                <input
+                  id="invitePassword"
+                  name="password"
+                  type="password"
+                  minlength="10"
+                  maxlength="128"
+                  autocomplete="new-password"
+                  required
+                  aria-describedby="invitePasswordHint invitePasswordErr"
+                />
+                <button
+                  type="button"
+                  class="outline password-toggle"
+                  data-toggle-password="invitePassword"
+                  aria-pressed="false"
+                  data-i18n-aria-label="showNewPassword" data-i18n="show"
+                ></button>
+              </div>
+              <small id="invitePasswordHint" class="field-hint" data-i18n="useAtLeast10CharactersAnd"></small>
+              <small id="invitePasswordErr" class="field-error"></small>
+            </div>
+            <div class="auth-field">
+              <label for="inviteConfirm" data-i18n="confirmPassword"></label>
+              <div class="password-wrap">
+                <input
+                  id="inviteConfirm"
+                  name="confirm_password"
+                  type="password"
+                  minlength="10"
+                  maxlength="128"
+                  autocomplete="new-password"
+                  required
+                  aria-describedby="inviteConfirmErr"
+                />
+                <button
+                  type="button"
+                  class="outline password-toggle"
+                  data-toggle-password="inviteConfirm"
+                  aria-pressed="false"
+                  data-i18n-aria-label="showPasswordConfirmation" data-i18n="show"
+                ></button>
+              </div>
+              <small id="inviteConfirmErr" class="field-error"></small>
+            </div>
+            <div class="auth-actions">
+              <button type="submit" id="inviteSubmit" class="primary" data-i18n="activateAndOpenWorkspace"></button>
+              <button type="button" id="inviteToLogin" class="link" data-i18n="alreadyHaveAnAccountSignIn"></button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <header class="mast" id="appHeader" hidden>
+      <div class="mast-inner">
+        <div class="brand">
+          <img
+            src="/assets/ledger-mark.png"
+            width="32"
+            height="32"
+            alt=""
+          /><strong data-i18n="billdesk"></strong><span data-i18n="sharedWorkspace"></span>
+        </div>
+        <nav data-i18n-aria-label="workspaceNavigation">
+          <button data-view="overview" aria-current="page" data-i18n="overview"></button
+          ><button data-view="review" data-i18n="inbox"></button
+          ><button data-view="sources" data-i18n="sources"></button
+          ><button data-view="approved" data-i18n="reviewedLedger"></button
+          ><button data-view="clients" id="navClients" data-i18n="companies"></button
+          ><button data-view="members" id="navMembers" hidden data-i18n="members"></button>
+        </nav>
+        <div class="mast-actions">
+          <select class="language-picker" data-language data-i18n-aria-label="language">
+            <option value="zh-CN" lang="zh-CN" data-i18n="simplifiedChinese"></option>
+            <option value="en" lang="en">English</option>
+          </select>
+          <button id="connect" class="outline" hidden data-i18n="pairPhone"></button>
+          <span id="accountBadge" class="account-badge"></span>
+          <button id="logout" class="outline" type="button" data-i18n="signOut"></button>
+        </div>
+      </div>
+    </header>
+    <main id="main" hidden>
+      <a id="sourceBack" class="source-back" href="#sources" hidden><span aria-hidden="true">←</span> <span data-i18n="sources"></span></a>
+      <section class="page-head">
+        <div>
+          <h1 id="title" tabindex="-1" data-i18n="documentInbox"></h1>
+          <div class="meta" id="today"></div>
+        </div>
+        <div class="balance" id="ledgerBalance">
+          <span data-i18n="reviewedTotalInclTax"></span><strong id="sum">—</strong>
+        </div>
+      </section>
+      <section id="sourceDirectory" class="source-directory" data-i18n-aria-label="availableInvoiceSources" hidden></section>
+      <section id="overviewPanel" class="overview" data-i18n-aria-label="workspaceOverview" hidden>
+        <div id="overviewAlert" class="auth-alert" role="alert" hidden></div>
+        <div id="overviewBody" class="overview-grid" hidden>
+          <section class="overview-card overview-todo" aria-labelledby="overviewTodoTitle">
+            <div class="overview-todo-count">
+              <h2 id="overviewTodoTitle" data-i18n="pending"></h2>
+              <p><strong id="overviewPending" class="overview-figure">0</strong> <span id="overviewUnit" data-i18n="invoices"></span></p>
+            </div>
+            <div class="overview-todo-detail">
+              <div id="overviewKinds" class="queue-chips" role="group" data-i18n-aria-label="openInboxByIssue" hidden></div>
+              <p id="overviewTodoNone" class="source-caption" data-i18n="noPendingInvoices"></p>
+              <p id="overviewProcessing" class="source-caption" hidden></p>
+            </div>
+            <button type="button" class="outline" data-inbox data-i18n="openInbox"></button>
+          </section>
+          <section class="overview-card overview-month" aria-labelledby="overviewMonthTitle">
+            <div class="overview-card-head">
+              <h2 id="overviewMonthTitle" data-i18n="thisMonth"></h2>
+              <select id="overviewMonth" data-i18n-aria-label="reportingMonth"></select>
+            </div>
+            <p class="source-caption" data-i18n="reviewedInvoicesByIssueDateGrouped"></p>
+            <p id="overviewMonthEmpty" class="overview-empty" hidden data-i18n="noReviewedInvoicesThisMonthYet"></p>
+            <div id="overviewMonthBody" hidden>
+              <div id="overviewTotals" class="overview-totals"></div>
+              <dl class="overview-facts">
+                <div><dt data-i18n="reviewedInvoices"></dt><dd id="overviewCount" data-i18n="count0Invoices"></dd></div>
+                <div><dt data-i18n="deductibleInputVatSpecialInvoices"></dt><dd id="overviewTax" class="amount">¥ 0.00</dd></div>
+              </dl>
+              <div class="overview-lists">
+                <section aria-labelledby="overviewEntitiesTitle">
+                  <h3 id="overviewEntitiesTitle" data-i18n="byCompany"></h3>
+                  <ol id="overviewEntities" class="overview-ranked"></ol>
+                </section>
+                <section aria-labelledby="overviewCategoriesTitle">
+                  <h3 id="overviewCategoriesTitle" data-i18n="byExpenseCategory"></h3>
+                  <ol id="overviewCategories" class="overview-ranked"></ol>
+                </section>
+              </div>
+            </div>
+          </section>
+          <section class="overview-card overview-trend" aria-labelledby="overviewTrendTitle">
+            <h2 id="overviewTrendTitle" data-i18n="last6Months"></h2>
+            <p class="source-caption" data-i18n="reviewedAmountsInCny"></p>
+            <ol id="overviewTrend" class="trend-bars" hidden></ol>
+            <p id="overviewTrendEmpty" class="overview-empty" hidden data-i18n="emptyCnyTrend"></p>
+            <ul id="overviewTrendOther" class="overview-other" hidden></ul>
+          </section>
+          <section class="overview-card overview-sources" aria-labelledby="overviewSourcesTitle">
+            <h2 id="overviewSourcesTitle" data-i18n="sources"></h2>
+            <ul id="overviewSources" class="overview-source-list"></ul>
+          </section>
+        </div>
+      </section>
+      <section class="intake" id="drop">
+        <div class="intake-art">
+          <canvas width="288" height="236" aria-hidden="true"></canvas>
+        </div>
+        <div class="intake-copy">
+          <h2 data-i18n="importDocuments"></h2>
+          <p data-i18n="dropPdfsImagesXmlOrOfd"></p>
+        </div>
+        <div class="intake-actions">
+          <button id="pick" class="primary"><span data-i18n="chooseFiles"></span> <span aria-hidden="true">↗</span></button>
+          <a class="outline" href="#sources" data-i18n="moreInvoiceSources"></a>
+        </div>
+        <div class="intake-context">
+          <label class="client-hint" for="clientHint"><span data-i18n="companyForThisImportOptional"></span>
+            <select id="clientHint">
+              <option value="" data-i18n="noCompanySpecified"></option>
+            </select>
+          </label>
+          <p id="clientHintStatus" class="source-caption" data-i18n="unconfiguredCompaniesHint"></p>
+          <p class="source-caption" data-i18n="companyHintExplanation"></p>
+        </div>
+        <input
+          type="file"
+          hidden
+          multiple
+          id="files"
+          accept="application/pdf,image/png,image/jpeg,image/webp,.pdf,.png,.jpg,.jpeg,.webp,.xml,.ofd,application/xml,text/xml,application/ofd"
+        />
+        <div id="importOutcomes" class="import-outcomes" hidden></div>
+      </section>
+      <section class="queue" id="ledgerQueue">
+        <div class="tablehead">
+          <div class="section-title">
+            <h2 id="sectionTitle" data-i18n="pendingDocuments"></h2>
+            <span id="count" class="meta">—</span>
+          </div>
+          <div class="tools">
+            <select id="sourceFilter" data-i18n-aria-label="filterByImportSource"><option value="" data-i18n="allSources"></option></select>
+            <label class="search"
+              ><span aria-hidden="true">⌕</span
+              ><input
+                id="search"
+                type="search"
+                data-i18n-aria-label="searchDocuments"
+                data-i18n-placeholder="supplierNumberFileOrPayer"
+            /></label>
+            <button class="outline" id="batchOpen" disabled data-i18n="batchReview"></button>
+            <button class="outline" id="samples" data-i18n="loadSamples"></button
+            ><span class="monthly-export" id="monthlyExport" role="group" data-i18n-aria-label="exportMonthlySummary" hidden
+              ><select id="monthlyMonth" data-i18n-aria-label="summaryMonth" disabled><option value="" data-i18n="noMonthsAvailable"></option></select
+              ><span class="basis-toggle" role="group" data-i18n-aria-label="groupBy"
+                ><button type="button" data-basis="invoice_date" aria-pressed="true" data-i18n="invoiceDate"></button
+                ><button type="button" data-basis="approved" aria-pressed="false" data-i18n="reviewDate"></button></span
+              ><button class="outline" id="exportMonthly" disabled>
+                <span data-i18n="monthlySummary"></span> <span aria-hidden="true">↓</span></button></span
+            ><button class="outline" id="exportCsv" hidden>
+              <span data-i18n="exportCsv"></span> <span aria-hidden="true">↓</span></button
+            ><button class="primary" id="export" hidden>
+              <span data-i18n="exportExcel"></span> <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+        </div>
+        <div id="queueChips" class="queue-chips" role="group" data-i18n-aria-label="reviewExceptions" hidden></div>
+        <div id="ledgerFilters" class="ledger-filters">
+          <label><span data-i18n="company"></span>
+            <select id="filterClient">
+              <option value="" data-i18n="allCompanies"></option>
+              <option value="__unassigned__" data-i18n="unassigned"></option>
+            </select>
+          </label>
+          <label><span data-i18n="invoiceType"></span>
+            <select id="filterKind">
+              <option value="" data-i18n="allTypes"></option>
+            </select>
+          </label>
+          <label><span data-i18n="direction"></span>
+            <select id="filterDirection">
+              <option value="" data-i18n="allDirections"></option>
+              <option value="purchase" data-i18n="purchase"></option>
+              <option value="sale" data-i18n="sale"></option>
+              <option value="__blank__" data-i18n="unspecified"></option>
+            </select>
+          </label>
+          <label><span data-i18n="expenseCategory"></span>
+            <select id="filterCategory">
+              <option value="" data-i18n="allCategories"></option>
+              <option value="办公采购">办公采购</option>
+              <option value="物流运输">物流运输</option>
+              <option value="技术服务">技术服务</option>
+              <option value="差旅交通">差旅交通</option>
+              <option value="云服务费">云服务费</option>
+              <option value="其他">其他</option>
+            </select>
+          </label>
+          <label><span data-i18n="tags"></span>
+            <select id="filterTag">
+              <option value="" data-i18n="allTags"></option>
+            </select>
+          </label>
+          <p id="exportScope" class="source-caption" hidden></p>
+        </div>
+        <div id="net" role="status"></div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="documentSupplier"></th>
+                <th scope="col" data-i18n="source"></th>
+                <th scope="col" data-i18n="assignedTo"></th>
+                <th scope="col" data-i18n="documentDate"></th>
+                <th scope="col" data-i18n="status"></th>
+                <th scope="col" class="num" data-i18n="totalInclTax"></th>
+                <th data-i18n-aria-label="actions"></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="empty" hidden>
+          <strong id="emptyTitle"></strong>
+          <p id="emptyHint"></p>
+        </div>
+      </section>
+      <section id="aliyunPanel" class="queue" data-i18n-aria-label="alibabaCloudInvoices" hidden>
+        <div class="tablehead">
+          <div>
+            <h2 data-i18n="issuedInvoices"></h2>
+            <p id="aliyunStatus" class="source-caption" role="status"></p>
+          </div>
+          <div class="source-tools">
+            <button class="outline" id="aliyunOpen" data-i18n="connectToAlibabaCloud"></button>
+            <button class="outline" id="aliyunRefresh" disabled data-i18n="refreshList"></button>
+            <button class="outline" id="aliyunStage" disabled data-i18n="exportToIntakeFolder"></button>
+            <button class="primary" id="aliyunImport" disabled data-i18n="importSelected"></button>
+          </div>
+        </div>
+        <form id="aliyunQuery" class="invoice-query">
+          <label for="aliyunInstruction" data-i18n="findByIssueMonth"></label>
+          <input id="aliyunInstruction" maxlength="160" data-i18n-placeholder="eGFindInvoicesIssuedIn" required />
+          <button class="outline" type="submit" id="aliyunSearch" data-i18n="searchWithLocalQwen"></button>
+          <button class="link" type="button" id="aliyunClear" hidden data-i18n="viewAll"></button>
+        </form>
+        <div class="scroll" role="region" data-i18n-aria-label="invoiceDetails" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" class="check-cell"><input type="checkbox" id="aliyunAll" data-i18n-aria-label="selectAllEligibleInvoicesOnThis" disabled /></th>
+                <th scope="col" data-i18n="invoiceRequestNo"></th><th scope="col" data-i18n="issueDate"></th>
+                <th scope="col" data-i18n="billedTo"></th><th scope="col" class="num" data-i18n="invoiceAmount"></th>
+                <th scope="col" data-i18n="issueStatus"></th><th scope="col" data-i18n="availableToImport"></th>
+              </tr>
+            </thead>
+            <tbody id="aliyunRows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="aliyunEmpty">
+          <strong id="aliyunEmptyTitle" data-i18n="loadingInvoices"></strong>
+          <p id="aliyunHint"></p>
+          <details id="aliyunKeyHelp">
+            <summary data-i18n="whySignInIfIAlready"></summary>
+            <p><span data-i18n="anAccesskeyCanRetrieveBillingDetails"></span><a href="https://help.aliyun.com/zh/user-center/developer-reference/api-bssopenapi-2023-09-30-overview" target="_blank" rel="noopener noreferrer" data-i18n="viewOfficialApiCatalog"></a></p>
+          </details>
+        </div>
+        <div class="source-foot" id="aliyunFoot" hidden>
+          <p id="aliyunSelection" data-i18n="count0Selected"></p>
+          <div class="source-tools" data-i18n-aria-label="invoicePages">
+            <button class="link" id="aliyunPrev" disabled data-i18n="previous"></button>
+            <span id="aliyunPage"></span>
+            <button class="link" id="aliyunNext" disabled data-i18n="next"></button>
+          </div>
+        </div>
+        <p class="source-caption" id="aliyunAttachmentHint" hidden data-i18n="recordOnlySavesTheListedFields"></p>
+        <div class="source-result" role="status"><span id="aliyunMessage"></span>
+          <button id="aliyunInbox" class="link" data-inbox hidden data-i18n="viewInbox"></button>
+        </div>
+      </section>
+      <section id="mailPanel" class="queue" data-i18n-aria-label="emailIntake" hidden>
+        <div class="tablehead">
+          <div>
+            <h2 data-i18n="invoiceMailbox"></h2>
+            <p id="mailStatus" class="source-caption" role="status"></p>
+          </div>
+          <div class="source-tools">
+            <button class="primary" id="mailSync" disabled data-i18n="fetchNow"></button>
+          </div>
+        </div>
+        <div id="mailAlert" class="auth-alert" role="alert" hidden></div>
+        <div id="mailSettings" class="members-card" hidden>
+          <h2 data-i18n="mailboxSettings"></h2>
+          <p class="source-caption" data-i18n="anAdministratorSetsThisUpOnce"></p>
+          <form id="mailForm" class="client-form" novalidate>
+            <div class="auth-field">
+              <label for="mailPreset" data-i18n="emailProvider"></label>
+              <select id="mailPreset"></select>
+            </div>
+            <div class="auth-field">
+              <label for="mailHost" data-i18n="incomingServerImap"></label>
+              <input id="mailHost" maxlength="253" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="auth-field">
+              <label for="mailPort" data-i18n="portSsl"></label>
+              <input id="mailPort" type="number" min="1" max="65535" inputmode="numeric" />
+            </div>
+            <div class="auth-field">
+              <label for="mailUser" data-i18n="emailAddress"></label>
+              <input id="mailUser" type="email" maxlength="254" autocomplete="off" spellcheck="false" data-i18n-placeholder="eGInvoicesCompanyCom" />
+            </div>
+            <div class="auth-field">
+              <label for="mailPassword" data-i18n="authorizationCode"></label>
+              <input id="mailPassword" type="password" maxlength="256" autocomplete="new-password" spellcheck="false" aria-describedby="mailPasswordHint" />
+              <small id="mailPasswordHint" class="field-hint"></small>
+            </div>
+            <div class="auth-field">
+              <label for="mailFolder" data-i18n="folder"></label>
+              <input id="mailFolder" maxlength="200" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="auth-field">
+              <label for="mailInterval" data-i18n="fetchIntervalMinutesMinimum5"></label>
+              <input id="mailInterval" type="number" min="5" max="1440" inputmode="numeric" />
+            </div>
+            <div class="auth-field">
+              <label for="mailLookback" data-i18n="daysToLookBackOnFirst"></label>
+              <input id="mailLookback" type="number" min="1" max="365" inputmode="numeric" />
+            </div>
+            <label class="checkline" for="mailEnabled"><input type="checkbox" id="mailEnabled" /> <span data-i18n="fetchAutomatically"></span></label>
+            <p id="mailProviderNote" class="source-caption client-submit"></p>
+            <div class="client-submit source-tools">
+              <button type="button" class="outline" id="mailTest" data-i18n="testConnection"></button>
+              <button type="submit" class="primary" id="mailSave" data-i18n="save"></button>
+            </div>
+          </form>
+          <p id="mailFormMessage" class="source-result" role="status"></p>
+        </div>
+        <div class="scroll" role="region" data-i18n-aria-label="fetchHistory" tabindex="0">
+          <table>
+            <thead><tr>
+              <th scope="col" data-i18n="time"></th><th scope="col" data-i18n="sender"></th><th scope="col" data-i18n="subject"></th>
+              <th scope="col" data-i18n="attachment"></th><th scope="col" data-i18n="result"></th>
+            </tr></thead>
+            <tbody id="mailRows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="mailEmpty"><strong data-i18n="noFetchHistoryYet"></strong><p id="mailEmptyHint"></p></div>
+        <p class="source-caption" id="mailLinkNote" data-i18n="billdeskCannotFollowDownloadLinksIn"></p>
+        <div class="source-result" role="status"><span id="mailMessage"></span>
+          <button id="mailInbox" class="link" data-inbox hidden data-i18n="viewInbox"></button>
+        </div>
+      </section>
+      <section class="queue" id="intakePanel" hidden data-i18n-aria-label="intakeFolder">
+        <div class="tablehead">
+          <div>
+            <h2 data-i18n="invoicesToImport"></h2>
+            <p class="source-caption" data-i18n="placePdfZipXmlOrOfd"></p>
+            <code id="intakePath"></code>
+            <button class="link" id="intakeOpen" data-i18n="openFolder"></button>
+            <button class="link" id="intakeCopy" data-i18n="copyPath"></button>
+          </div>
+          <div class="source-tools">
+            <button class="outline" id="intakeRefresh" data-i18n="refreshFolder"></button>
+            <button class="primary" id="intakeImport" disabled data-i18n="importSelected"></button>
+          </div>
+        </div>
+        <div class="scroll" role="region" data-i18n-aria-label="invoicesInFolder" tabindex="0">
+          <table>
+            <thead><tr>
+              <th scope="col"><input type="checkbox" data-i18n-aria-label="selectAllPendingInvoicesInThis" id="intakeAll" disabled /></th>
+              <th scope="col" data-i18n="invoiceNoIssuer"></th><th scope="col" data-i18n="issueDate"></th>
+              <th scope="col" class="num" data-i18n="invoiceAmountCny"></th><th scope="col" data-i18n="billingPeriodsCny"></th><th scope="col" data-i18n="status"></th>
+            </tr></thead>
+            <tbody id="intakeRows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="intakeEmpty"><strong data-i18n="noInvoicesInThisFolder"></strong></div>
+        <div class="source-result" role="status" id="intakeOutcomes"></div>
+        <button class="outline" id="intakeRetry" hidden data-i18n="retryFailedFiles"></button>
+        <div class="source-result" role="status" id="intakeMessage"></div>
+        <div class="source-result" role="status" id="intakeWarnings"></div>
+        <button class="link" id="intakeInbox" data-inbox hidden data-i18n="viewPendingDocuments"></button>
+      </section>
+      <section id="clientsPanel" class="clients-panel" data-i18n-aria-label="companies" hidden>
+        <p class="source-caption" data-i18n="assignEachDocumentToTheCompany"></p>
+        <div class="auth-field">
+          <label for="defaultCompany" data-i18n="myDefaultCompany"></label>
+          <select id="defaultCompany"></select>
+          <small class="field-hint" data-i18n="preselectedOnlyWhenThereSNo"></small>
+        </div>
+        <p id="clientAdminNote" class="source-caption" hidden data-i18n="youCanViewCompaniesContactAn"></p>
+        <div id="clientsCreate" class="members-card">
+          <div class="tablehead">
+            <div>
+              <h2 data-i18n="newCompany"></h2>
+              <p class="source-caption" data-i18n="enterTheCompanyNameAndTax"></p>
+            </div>
+          </div>
+          <div id="clientAlert" class="auth-alert" role="alert" tabindex="-1" hidden></div>
+          <form id="clientForm" class="client-form" novalidate>
+            <div class="auth-field">
+              <label for="clientName" data-i18n="companyName"></label>
+              <input
+                id="clientName"
+                name="name"
+                maxlength="80"
+                autocomplete="off"
+                spellcheck="false"
+                required
+                aria-describedby="clientNameErr"
+              />
+              <small id="clientNameErr" class="field-error"></small>
+            </div>
+            <div class="auth-field">
+              <label for="clientTaxId" data-i18n="taxIdOptional"></label>
+              <input
+                id="clientTaxId"
+                name="tax_id"
+                maxlength="64"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                aria-describedby="clientTaxIdErr"
+              />
+              <small id="clientTaxIdErr" class="field-error"></small>
+            </div>
+            <div class="client-submit">
+              <button type="submit" id="clientSubmit" class="primary" data-i18n="addCompany"></button>
+            </div>
+          </form>
+        </div>
+        <section class="members-card" aria-labelledby="ruleCenterTitle">
+          <div class="tablehead">
+            <div>
+              <h2 id="ruleCenterTitle" data-i18n="classificationRules"></h2>
+              <p class="source-caption" data-i18n="suggestCategoriesAndTagsByCompany"></p>
+            </div>
+            <button class="outline" id="rulesOpen" data-i18n="manageRules"></button>
+          </div>
+        </section>
+        <section id="discoverPanel" class="members-card" data-i18n-aria-label="findCompaniesInExistingInvoices">
+          <div class="tablehead">
+            <div>
+              <h2 data-i18n="findCompaniesInExistingInvoices"></h2>
+              <p class="source-caption" data-i18n="reviewUnassignedInvoicesGroupedByBuyer"></p>
+            </div>
+            <button type="button" class="outline" id="discoverClients" data-i18n="find"></button>
+          </div>
+          <div id="discoverAlert" class="auth-alert" role="alert" tabindex="-1" hidden></div>
+          <div id="discoverList" class="discover-list" aria-live="polite"></div>
+        </section>
+        <section class="queue" data-i18n-aria-label="companyList">
+          <div class="tablehead">
+            <div class="section-title">
+              <h2 data-i18n="company"></h2>
+              <span id="clientsCount" class="meta">—</span>
+            </div>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="companyName"></th>
+                  <th scope="col" data-i18n="taxId"></th>
+                </tr>
+              </thead>
+              <tbody id="clientRows"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="clientsEmpty">
+            <strong data-i18n="noCompaniesSetUp"></strong>
+            <p data-i18n="youCanStillReviewExistingDocuments"></p>
+          </div>
+        </section>
+      </section>
+      <section id="membersPanel" class="members-panel" data-i18n-aria-label="membersAndInvitations" hidden>
+        <p id="membersDomainNote" class="source-caption"></p>
+        <div class="members-card">
+          <div class="tablehead">
+            <div>
+              <h2 data-i18n="inviteAColleague"></h2>
+              <p class="source-caption" data-i18n="inviteDraftHint"></p>
+            </div>
+          </div>
+          <div id="createInviteAlert" class="auth-alert" role="alert" tabindex="-1" hidden></div>
+          <form id="createInviteForm" class="invite-grid" novalidate>
+            <div class="auth-field">
+              <label for="newInviteEmail" data-i18n="colleagueSWorkEmail"></label>
+              <input
+                id="newInviteEmail"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                aria-describedby="newInviteEmailHint newInviteEmailErr"
+              />
+              <small id="newInviteEmailHint" class="field-hint"></small>
+              <small id="newInviteEmailErr" class="field-error"></small>
+            </div>
+            <div class="invite-submit">
+              <button type="submit" id="createInviteBtn" class="primary" data-i18n="inviteFromMyWorkEmail"></button>
+            </div>
+          </form>
+          <div id="generatedInvite" class="invite-result" hidden>
+            <p class="invite-result-title"><strong data-i18n="invitationEmailDraft"></strong><span id="generatedInviteExpiry" class="meta"></span></p>
+            <p id="generatedOriginNote" class="source-caption"></p>
+            <label for="generatedInviteUrl" data-i18n="singleUseInvitationLink"></label>
+            <input id="generatedInviteUrl" readonly spellcheck="false" />
+            <div class="auth-inline-actions">
+              <a id="openInviteMailto" class="primary" data-i18n="reopenDraft"></a>
+              <button type="button" id="copyInviteUrl" class="outline" data-i18n="copyInvitationLink"></button>
+              <button type="button" id="copyInviteEmail" class="outline" data-i18n="copyEmailBody"></button>
+              <button type="button" id="closeGeneratedInvite" class="link" data-i18n="collapse"></button>
+            </div>
+            <p id="generatedInviteStatus" class="source-caption" role="status"></p>
+          </div>
+        </div>
+
+        <section class="queue" data-i18n-aria-label="memberList">
+          <div class="tablehead">
+            <div class="section-title">
+              <h2 data-i18n="workspaceMembers"></h2>
+              <span id="membersCount" class="meta">—</span>
+            </div>
+          </div>
+          <div id="membersMsg" class="source-result" role="status"></div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="workEmail"></th>
+                  <th scope="col" data-i18n="role"></th>
+                  <th scope="col" data-i18n="status"></th>
+                  <th scope="col" data-i18n="companyAccess"></th>
+                  <th scope="col" data-i18n="lastSignIn"></th>
+                  <th scope="col" data-i18n="actions"></th>
+                </tr>
+              </thead>
+              <tbody id="membersRows"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="membersEmpty" hidden><strong data-i18n="noMembersYet"></strong></div>
+        </section>
+
+        <section class="queue" data-i18n-aria-label="invitationHistory">
+          <div class="tablehead">
+            <div class="section-title">
+              <h2 data-i18n="invitationHistory"></h2>
+              <span id="invitesCount" class="meta">—</span>
+            </div>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="invitedEmail"></th>
+                  <th scope="col" data-i18n="status"></th>
+                  <th scope="col" data-i18n="expires"></th>
+                  <th scope="col" data-i18n="actions"></th>
+                </tr>
+              </thead>
+              <tbody id="invitesRows"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="invitesEmpty" hidden><strong data-i18n="noInvitationsYet"></strong></div>
+        </section>
+
+        <section id="ledgerBackups" class="members-card" aria-labelledby="backupTitle">
+          <h2 id="backupTitle" data-i18n="ledgerBackups"></h2>
+          <p class="source-caption" data-i18n="backupRetention"></p>
+          <button id="createBackup" data-i18n="backUpNow"></button>
+          <button id="reloadBackups" data-i18n="refreshBackups"></button>
+          <div id="backupStatus" role="status" class="source-result"></div>
+          <table><thead><tr><th data-i18n="timeAndType"></th><th data-i18n="size"></th><th data-i18n="actions"></th></tr></thead><tbody id="backupRows"></tbody></table>
+        </section>
+
+        <section id="aiSettings" class="members-card" aria-labelledby="aiSettingsTitle">
+          <h2 id="aiSettingsTitle" data-i18n="aiAutofill"></h2>
+          <p class="source-caption" data-i18n="letTheModelFillBlankFields"></p>
+          <form id="aiForm" class="client-form" novalidate>
+            <div class="auth-field">
+              <label for="aiProvider" data-i18n="provider"></label>
+              <select id="aiProvider"></select>
+            </div>
+            <div class="auth-field">
+              <label for="aiBaseUrl" data-i18n="apiEndpoint"></label>
+              <input id="aiBaseUrl" maxlength="300" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="auth-field">
+              <label for="aiModel" data-i18n="model"></label>
+              <input id="aiModel" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="aiModelHint" />
+              <small id="aiModelHint" class="field-hint" data-i18n="popularModelsIncludeQwenPlusQwen"></small>
+            </div>
+            <div class="auth-field">
+              <label for="aiKey">API Key</label>
+              <input id="aiKey" type="password" maxlength="300" autocomplete="new-password" spellcheck="false" aria-describedby="aiKeyHint" />
+              <small id="aiKeyHint" class="field-hint"></small>
+            </div>
+            <label class="checkline client-submit" for="aiEnabled"><input type="checkbox" id="aiEnabled" /> <span data-i18n="enableAiAutofill"></span></label>
+            <p class="source-caption client-submit" data-i18n="aiKeyNote">请从百炼控制台复制业务空间的 API Key 和接口地址，两者需属于同一地域。</p>
+            <p class="source-caption client-submit" data-i18n="aiPrivacyNote">使用 AI 补全时，这张发票识别出的文字会发送给模型服务商。</p>
+            <div class="client-submit source-tools">
+              <button type="button" class="outline" id="aiTest" data-i18n="testConnection"></button>
+              <button type="submit" class="primary" id="aiSave" data-i18n="save"></button>
+            </div>
+          </form>
+          <p id="aiFormMessage" class="source-result" role="status"></p>
+        </section>
+      </section>
+    </main>
+    <dialog id="classificationDialog" aria-labelledby="classificationTitle" style="width: 1080px">
+      <div class="dialogHead">
+        <h2 id="classificationTitle"></h2>
+        <button class="outline" id="classificationClose" data-i18n="close"></button>
+      </div>
+      <div class="members-card">
+        <p id="classificationMessage" role="status" class="source-caption"></p>
+        <div id="classificationContent" class="discover-list"></div>
+      </div>
+    </dialog>
+    <dialog id="reviewDialog" aria-labelledby="docName">
+      <div class="dialogHead">
+        <div>
+          <small id="docStatus"></small>
+          <h2 id="docName" data-i18n="reviewDocument"></h2>
+        </div>
+        <button class="close" data-i18n-aria-label="closeReview" type="button">×</button>
+      </div>
+      <div class="reviewbody">
+        <section class="source">
+          <div class="tabs" data-i18n-aria-label="originalAndHistory">
+            <button data-tab="original" aria-pressed="true" data-i18n="original"></button
+            ><button data-tab="raw" data-i18n="extractedText"></button
+            ><button data-tab="links" data-i18n="compareLinks"></button
+            ><button data-tab="history" data-i18n="activity"></button>
+          </div>
+          <div class="preview" id="preview"></div>
+        </section>
+        <form id="edit" novalidate>
+          <div class="form-title">
+            <h3 data-i18n="checkFields"></h3>
+            <span class="form-tools">
+              <button type="button" id="aiFill" class="link" hidden data-i18n="aiAutofill"></button
+              ><button type="button" id="suggest" class="link" data-i18n="suggestCategory"></button>
+            </span>
+          </div>
+          <section id="attribution" class="attribution-panel" hidden>
+            <h3 data-i18n="automaticAssignment"></h3>
+            <p id="attributionStatus"></p>
+            <p id="attributionReason" hidden></p>
+            <p id="attributionHint" hidden></p>
+            <div id="attributionCandidates" class="candidate-row"></div>
+          </section>
+          <div id="fields"></div>
+          <section id="clientResolution" class="client-resolution" hidden>
+            <label class="checkline" for="confirmClient">
+              <input id="confirmClient" type="checkbox" />
+              <span data-i18n="confirmAssignmentToTheSelectedCompany"></span>
+            </label>
+            <p id="confirmClientHint" class="field-hint"></p>
+            <label class="checkline" for="rememberRule">
+              <input id="rememberRule" type="checkbox" />
+              <span data-i18n="saveAClassificationRuleForThis"></span>
+            </label>
+            <div class="auth-field">
+              <label for="ruleKeyword" data-i18n="ruleKeyword"></label>
+              <input
+                id="ruleKeyword"
+                maxlength="80"
+                autocomplete="off"
+                spellcheck="false"
+                data-i18n-placeholder="enterAKeywordFromTheGoods"
+              />
+              <small class="field-hint" data-i18n="selectTheCheckboxToSaveA"></small>
+            </div>
+          </section>
+          <div id="reviewIssues" role="status" hidden></div>
+          <p class="source-caption" id="docPeriods" hidden></p>
+          <div id="formMsg" role="status"></div>
+          <button type="button" id="reloadDoc" class="link" hidden data-i18n="loadLatestVersion"></button>
+          <div id="odooPanel" class="odoo-panel" hidden>
+            <p id="odooStatus" role="status"><strong id="odooDraft"></strong><span id="odooDetail"></span></p>
+            <button type="button" id="odooSend" class="primary" aria-describedby="odooStatus" data-i18n="sendToOdoo"></button>
+          </div>
+          <div class="actions" id="actions">
+            <button type="button" class="outline" id="save" data-i18n="saveDraft"></button
+            ><button class="primary" type="submit" id="approve" data-i18n="confirmReview"></button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="pairDialog" aria-labelledby="pairTitle">
+      <div class="dialogHead">
+        <h2 id="pairTitle" data-i18n="pairPhone"></h2>
+        <button class="close" data-i18n-aria-label="closePairingWindow">×</button>
+      </div>
+      <div class="pairbody">
+        <p data-i18n="connectYourPhoneAndComputerTo"></p>
+        <div id="inviteBox" hidden>
+          <div class="qr-sheet">
+            <img id="pairQr" width="222" height="222" data-i18n-alt="scanThisQrCodeInBilldesk" />
+            <span id="pairExpiry"></span>
+          </div>
+          <details id="manualPair">
+            <summary data-i18n="enterAddressAndCodeManually"></summary>
+            <label><span data-i18n="workspaceAddress"></span><input id="address" readonly /></label>
+            <span data-i18n="pairingCode"></span><output id="pairCode"></output>
+            <button id="copyPair" class="outline" data-i18n="copyConnectionDetails"></button>
+          </details>
+        </div>
+        <button class="outline" id="invite" data-i18n="generateNewQrCode"></button>
+        <p class="message" id="pairMsg" role="status"></p>
+        <details>
+          <summary data-i18n="testInASimulatorOnThis"></summary>
+          <p>
+            <span data-i18n="androidEmulatorAddress"></span> <code id="androidAddr"></code><span data-i18n="iphoneSimulatorAddress"></span>
+            <code id="iosAddr"></code><span data-i18n="useTheSamePairingCode"></span>
+          </p>
+        </details>
+        <h3 data-i18n="pairedDevices"></h3>
+        <ul id="devices"></ul>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

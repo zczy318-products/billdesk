@@ -1,0 +1,3146 @@
+{
+  "messages": {
+    "language": [
+      "语言",
+      "Language"
+    ],
+    "simplifiedChinese": [
+      "简体中文",
+      "简体中文"
+    ],
+    "storageBlocked": [
+      "请允许浏览器保存语言设置后重试。",
+      "Allow this site to store your language preference and try again."
+    ],
+    "noCompanyDocuments": [
+      "该公司暂无单据",
+      "No documents for this company yet"
+    ],
+    "pendingUnit": [
+      "张",
+      "invoice{0:s}"
+    ],
+    "billdeskSharedWorkspace": [
+      "青账 · 共享工作台",
+      "Billdesk · Shared workspace"
+    ],
+    "workspaceAuthentication": [
+      "工作区身份验证",
+      "Workspace authentication"
+    ],
+    "billdesk": [
+      "青账",
+      "Billdesk"
+    ],
+    "sharedWorkspace": [
+      "共享工作台",
+      "Shared workspace"
+    ],
+    "checkingYourSession": [
+      "正在核验工作区会话…",
+      "Checking your session…"
+    ],
+    "createAWorkspaceAdministrator": [
+      "创建工作区管理员",
+      "Create a workspace administrator"
+    ],
+    "setupInstructions": [
+      "首次使用，请在部署青账的电脑上设置管理员账号。",
+      "Set up the first administrator account on the computer running Billdesk."
+    ],
+    "localSetupCode": [
+      "本机初始化码",
+      "Local setup code"
+    ],
+    "copyTheSetupCodeFrom": [
+      "打开青账数据目录，复制",
+      "Copy the setup code from"
+    ],
+    "inTheBilldeskDataFolder": [
+      "文件里的初始化码。",
+      "in the Billdesk data folder."
+    ],
+    "workEmail": [
+      "企业邮箱",
+      "Work email"
+    ],
+    "inviteDomainHint": [
+      "今后可邀请使用同一企业邮箱域名的同事。",
+      "You can invite colleagues with the same email domain later."
+    ],
+    "setPassword": [
+      "设置密码",
+      "Set password"
+    ],
+    "showNewPassword": [
+      "显示设置密码",
+      "Show new password"
+    ],
+    "show": [
+      "显示",
+      "Show"
+    ],
+    "useAtLeast10CharactersWe": [
+      "至少 10 位字符，建议由密码管理器生成。",
+      "Use at least 10 characters. We recommend using a password manager."
+    ],
+    "confirmPassword": [
+      "确认密码",
+      "Confirm password"
+    ],
+    "showPasswordConfirmation": [
+      "显示确认密码",
+      "Show password confirmation"
+    ],
+    "finishSetupAndOpenWorkspace": [
+      "完成初始化并进入工作台",
+      "Finish setup and open workspace"
+    ],
+    "signInToYourWorkspace": [
+      "登录工作台",
+      "Sign in to your workspace"
+    ],
+    "password": [
+      "密码",
+      "Password"
+    ],
+    "showSignInPassword": [
+      "显示登录密码",
+      "Show sign-in password"
+    ],
+    "signIn": [
+      "登录",
+      "Sign in"
+    ],
+    "newHereAskYourAdministratorFor": [
+      "首次使用？请联系管理员获取邀请链接。",
+      "New here? Ask your administrator for an invitation link."
+    ],
+    "activateYourWorkspaceAccount": [
+      "激活工作区账号",
+      "Activate your workspace account"
+    ],
+    "checkYourInvitedEmailAddressAnd": [
+      "请核对受邀企业邮箱并设置登录密码。",
+      "Check your invited email address and set a password."
+    ],
+    "checkingInvitationLink": [
+      "正在核验邀请链接…",
+      "Checking invitation link…"
+    ],
+    "returnToCurrentWorkspace": [
+      "返回当前工作台",
+      "Return to current workspace"
+    ],
+    "signOutAndAcceptInvitation": [
+      "退出并激活此邀请",
+      "Sign out and accept invitation"
+    ],
+    "invalidInvite": [
+      "邀请链接无效或已过期，请联系管理员重新生成。",
+      "This invitation is invalid or has expired. Ask your administrator for a new link."
+    ],
+    "backToSignIn": [
+      "返回登录",
+      "Back to sign in"
+    ],
+    "invitedWorkEmail": [
+      "受邀企业邮箱",
+      "Invited work email"
+    ],
+    "thisLinkCanOnlyBeUsed": [
+      "此邀请链接仅限上述邮箱一次性激活。",
+      "This link can only be used once, with the email address above."
+    ],
+    "useAtLeast10CharactersAnd": [
+      "至少 10 位字符，激活后请妥善保管。",
+      "Use at least 10 characters and keep your password safe."
+    ],
+    "activateAndOpenWorkspace": [
+      "激活并进入工作台",
+      "Activate and open workspace"
+    ],
+    "alreadyHaveAnAccountSignIn": [
+      "已有账号？返回登录",
+      "Already have an account? Sign in"
+    ],
+    "workspaceNavigation": [
+      "账单导航",
+      "Workspace navigation"
+    ],
+    "overview": [
+      "概览",
+      "Overview"
+    ],
+    "inbox": [
+      "收件箱",
+      "Inbox"
+    ],
+    "sources": [
+      "发票来源",
+      "Sources"
+    ],
+    "reviewedLedger": [
+      "已复核台账",
+      "Reviewed ledger"
+    ],
+    "companies": [
+      "公司管理",
+      "Companies"
+    ],
+    "members": [
+      "成员管理",
+      "Members"
+    ],
+    "pairPhone": [
+      "连接手机",
+      "Pair phone"
+    ],
+    "signOut": [
+      "退出",
+      "Sign out"
+    ],
+    "documentInbox": [
+      "单据收件箱",
+      "Document inbox"
+    ],
+    "reviewedTotalInclTax": [
+      "已复核含税合计",
+      "Reviewed total incl. tax"
+    ],
+    "availableInvoiceSources": [
+      "可用发票来源",
+      "Available invoice sources"
+    ],
+    "workspaceOverview": [
+      "工作台概览",
+      "Workspace overview"
+    ],
+    "pending": [
+      "待处理",
+      "Pending"
+    ],
+    "invoices": [
+      "张",
+      "invoices"
+    ],
+    "openInboxByIssue": [
+      "按问题打开收件箱",
+      "Open inbox by issue"
+    ],
+    "noPendingInvoices": [
+      "没有待处理的发票。",
+      "No pending invoices."
+    ],
+    "openInbox": [
+      "打开收件箱",
+      "Open inbox"
+    ],
+    "thisMonth": [
+      "本月",
+      "This month"
+    ],
+    "reportingMonth": [
+      "统计月份",
+      "Reporting month"
+    ],
+    "reviewedInvoicesByIssueDateGrouped": [
+      "按开票日期统计已复核发票，不同币种分开列示。",
+      "Reviewed invoices by issue date, grouped by currency."
+    ],
+    "noReviewedInvoicesThisMonthYet": [
+      "本月还没有已复核的发票。",
+      "No reviewed invoices this month yet."
+    ],
+    "reviewedInvoices": [
+      "已复核张数",
+      "Reviewed invoices"
+    ],
+    "count0Invoices": [
+      "0 张",
+      "0 invoices"
+    ],
+    "deductibleInputVatSpecialInvoices": [
+      "可抵扣进项税（专票）",
+      "Deductible input VAT (special invoices)"
+    ],
+    "byCompany": [
+      "按公司主体",
+      "By company"
+    ],
+    "byExpenseCategory": [
+      "按费用类别",
+      "By expense category"
+    ],
+    "last6Months": [
+      "近 6 个月",
+      "Last 6 months"
+    ],
+    "reviewedAmountsInCny": [
+      "人民币已复核金额。",
+      "Reviewed amounts in CNY."
+    ],
+    "emptyCnyTrend": [
+      "近 6 个月没有人民币已复核发票。",
+      "No reviewed invoices in CNY in the last 6 months."
+    ],
+    "importDocuments": [
+      "导入单据",
+      "Import documents"
+    ],
+    "dropPdfsImagesXmlOrOfd": [
+      "拖入 PDF、图片、XML 或 OFD，可多选。每份最多 20 MB。",
+      "Drop PDFs, images, XML or OFD files here. Select multiple files, up to 20 MB each."
+    ],
+    "chooseFiles": [
+      "选择文件",
+      "Choose files"
+    ],
+    "moreInvoiceSources": [
+      "更多发票来源",
+      "More invoice sources"
+    ],
+    "companyForThisImportOptional": [
+      "本次导入归属（可选）",
+      "Company for this import (optional)"
+    ],
+    "noCompanySpecified": [
+      "不指定公司",
+      "No company specified"
+    ],
+    "unconfiguredCompaniesHint": [
+      "尚未配置公司。导入不指定归属，已有单据仍可复核。",
+      "No companies set up. Imports will be unassigned. You can still review existing documents."
+    ],
+    "companyHintExplanation": [
+      "只作为识别提示。若与票面公司不一致，单据会标为冲突，需人工确认后才会改记。",
+      "This is a hint. If the company differs from the one on the document, you’ll need to confirm the assignment manually."
+    ],
+    "pendingDocuments": [
+      "待处理单据",
+      "Pending documents"
+    ],
+    "filterByImportSource": [
+      "按导入来源筛选",
+      "Filter by import source"
+    ],
+    "allSources": [
+      "全部来源",
+      "All sources"
+    ],
+    "searchDocuments": [
+      "搜索单据",
+      "Search documents"
+    ],
+    "supplierNumberFileOrPayer": [
+      "搜索供应商、编号、文件名或垫付人",
+      "Supplier, number, file or payer"
+    ],
+    "batchReview": [
+      "批量复核",
+      "Batch review"
+    ],
+    "loadSamples": [
+      "载入示例",
+      "Load samples"
+    ],
+    "exportMonthlySummary": [
+      "月度汇总导出",
+      "Export monthly summary"
+    ],
+    "summaryMonth": [
+      "汇总月份",
+      "Summary month"
+    ],
+    "noMonthsAvailable": [
+      "暂无可汇总月份",
+      "No months available"
+    ],
+    "groupBy": [
+      "汇总口径",
+      "Group by"
+    ],
+    "invoiceDate": [
+      "按开票日期",
+      "Invoice date"
+    ],
+    "reviewDate": [
+      "按复核日期",
+      "Review date"
+    ],
+    "monthlySummary": [
+      "月度汇总",
+      "Monthly summary"
+    ],
+    "exportCsv": [
+      "导出 CSV",
+      "Export CSV"
+    ],
+    "exportExcel": [
+      "导出 Excel",
+      "Export Excel"
+    ],
+    "reviewExceptions": [
+      "异常复核队列",
+      "Review exceptions"
+    ],
+    "company": [
+      "公司",
+      "Company"
+    ],
+    "allCompanies": [
+      "全部公司",
+      "All companies"
+    ],
+    "unassigned": [
+      "未归属",
+      "Unassigned"
+    ],
+    "invoiceType": [
+      "票据类型",
+      "Invoice type"
+    ],
+    "allTypes": [
+      "全部类型",
+      "All types"
+    ],
+    "direction": [
+      "方向",
+      "Direction"
+    ],
+    "allDirections": [
+      "全部方向",
+      "All directions"
+    ],
+    "purchase": [
+      "采购",
+      "Purchase"
+    ],
+    "sale": [
+      "销售",
+      "Sale"
+    ],
+    "unspecified": [
+      "未标明",
+      "Unspecified"
+    ],
+    "expenseCategory": [
+      "费用类别",
+      "Expense category"
+    ],
+    "allCategories": [
+      "全部类别",
+      "All categories"
+    ],
+    "officeSupplies": [
+      "办公采购",
+      "Office supplies"
+    ],
+    "shippingAndLogistics": [
+      "物流运输",
+      "Shipping and logistics"
+    ],
+    "technicalServices": [
+      "技术服务",
+      "Technical services"
+    ],
+    "travelAndTransport": [
+      "差旅交通",
+      "Travel and transport"
+    ],
+    "cloudServices": [
+      "云服务费",
+      "Cloud services"
+    ],
+    "other": [
+      "其他",
+      "Other"
+    ],
+    "tags": [
+      "标签",
+      "Tags"
+    ],
+    "allTags": [
+      "全部标签",
+      "All tags"
+    ],
+    "documentSupplier": [
+      "单据 / 供应商",
+      "Document / Supplier"
+    ],
+    "source": [
+      "来源",
+      "Source"
+    ],
+    "assignedTo": [
+      "归属",
+      "Assigned to"
+    ],
+    "documentDate": [
+      "单据日期",
+      "Document date"
+    ],
+    "status": [
+      "状态",
+      "Status"
+    ],
+    "totalInclTax": [
+      "含税金额",
+      "Total incl. tax"
+    ],
+    "actions": [
+      "操作",
+      "Actions"
+    ],
+    "alibabaCloudInvoices": [
+      "阿里云发票列表",
+      "Alibaba Cloud invoices"
+    ],
+    "issuedInvoices": [
+      "已开发票",
+      "Issued invoices"
+    ],
+    "connectToAlibabaCloud": [
+      "连接阿里云",
+      "Connect to Alibaba Cloud"
+    ],
+    "refreshList": [
+      "刷新列表",
+      "Refresh list"
+    ],
+    "exportToIntakeFolder": [
+      "导出到收票目录",
+      "Export to intake folder"
+    ],
+    "importSelected": [
+      "导入所选",
+      "Import selected"
+    ],
+    "findByIssueMonth": [
+      "按开票月份查找",
+      "Find by issue month"
+    ],
+    "eGFindInvoicesIssuedIn": [
+      "例如：查 12 月开的发票",
+      "e.g. Find invoices issued in December"
+    ],
+    "searchWithLocalQwen": [
+      "用本地千问查找",
+      "Search with local Qwen"
+    ],
+    "viewAll": [
+      "查看全部",
+      "View all"
+    ],
+    "invoiceDetails": [
+      "发票明细",
+      "Invoice details"
+    ],
+    "selectAllEligibleInvoicesOnThis": [
+      "全选本页可导入的发票",
+      "Select all eligible invoices on this page"
+    ],
+    "invoiceRequestNo": [
+      "发票号码 / 申请单号",
+      "Invoice / Request no."
+    ],
+    "issueDate": [
+      "开票日期",
+      "Issue date"
+    ],
+    "billedTo": [
+      "发票抬头",
+      "Billed to"
+    ],
+    "invoiceAmount": [
+      "开票金额",
+      "Invoice amount"
+    ],
+    "issueStatus": [
+      "开票状态",
+      "Issue status"
+    ],
+    "availableToImport": [
+      "可导入内容",
+      "Available to import"
+    ],
+    "loadingInvoices": [
+      "正在读取发票列表…",
+      "Loading invoices…"
+    ],
+    "whySignInIfIAlready": [
+      "已经配置 AccessKey，为什么还要登录？",
+      "Why sign in if I already have an AccessKey?"
+    ],
+    "anAccesskeyCanRetrieveBillingDetails": [
+      "AccessKey 可以查询消费账单和发票抬头。阿里云中国站公开的费用 API 目录未列出历史已开发票列表接口，此入口通过你登录的官方控制台读取开票记录。",
+      "An AccessKey can retrieve billing details and invoice titles. Alibaba Cloud China’s public billing API has no endpoint for listing past invoices, so Billdesk reads them from your signed-in console. "
+    ],
+    "viewOfficialApiCatalog": [
+      "查看官方 API 目录 ↗",
+      "View official API catalog ↗"
+    ],
+    "count0Selected": [
+      "已选 0 张",
+      "0 selected"
+    ],
+    "invoicePages": [
+      "发票分页",
+      "Invoice pages"
+    ],
+    "previous": [
+      "上一页",
+      "Previous"
+    ],
+    "next": [
+      "下一页",
+      "Next"
+    ],
+    "recordOnlySavesTheListedFields": [
+      "「仅开票记录」保存列表字段与来源截图。「PDF 原件」保存阿里云提供的发票文件。",
+      "“Record only” saves the listed fields and a screenshot. “Original PDF” saves the invoice file from Alibaba Cloud."
+    ],
+    "viewInbox": [
+      "查看收件箱 ↗",
+      "View inbox ↗"
+    ],
+    "emailIntake": [
+      "邮箱收票",
+      "Email intake"
+    ],
+    "invoiceMailbox": [
+      "收票邮箱",
+      "Invoice mailbox"
+    ],
+    "fetchNow": [
+      "立即收取",
+      "Fetch now"
+    ],
+    "mailboxSettings": [
+      "邮箱设置",
+      "Mailbox settings"
+    ],
+    "anAdministratorSetsThisUpOnce": [
+      "由管理员配置一次。青账先看邮件有没有附件，再识别附件内容，只把发票和收据导入收件箱。不保存邮件正文，也不改变邮件的已读状态。",
+      "An administrator sets this up once. Billdesk checks attachments and imports only invoices and receipts. It leaves read status unchanged and never stores message bodies."
+    ],
+    "emailProvider": [
+      "邮箱服务商",
+      "Email provider"
+    ],
+    "incomingServerImap": [
+      "收信服务器（IMAP）",
+      "Incoming server (IMAP)"
+    ],
+    "portSsl": [
+      "端口（SSL）",
+      "Port (SSL)"
+    ],
+    "emailAddress": [
+      "邮箱账号",
+      "Email address"
+    ],
+    "eGInvoicesCompanyCom": [
+      "例如 fapiao@company.com",
+      "e.g. invoices@company.com"
+    ],
+    "authorizationCode": [
+      "授权码",
+      "Authorization code"
+    ],
+    "folder": [
+      "文件夹",
+      "Folder"
+    ],
+    "fetchIntervalMinutesMinimum5": [
+      "自动收取间隔（分钟，至少 5）",
+      "Fetch interval (minutes, minimum 5)"
+    ],
+    "daysToLookBackOnFirst": [
+      "首次收取最近几天的邮件",
+      "Days to look back on first fetch"
+    ],
+    "fetchAutomatically": [
+      "按间隔自动收取",
+      "Fetch automatically"
+    ],
+    "testConnection": [
+      "测试连接",
+      "Test connection"
+    ],
+    "save": [
+      "保存",
+      "Save"
+    ],
+    "fetchHistory": [
+      "收取记录",
+      "Fetch history"
+    ],
+    "time": [
+      "时间",
+      "Time"
+    ],
+    "sender": [
+      "发件人",
+      "Sender"
+    ],
+    "subject": [
+      "主题",
+      "Subject"
+    ],
+    "attachment": [
+      "附件",
+      "Attachment"
+    ],
+    "result": [
+      "结果",
+      "Result"
+    ],
+    "noFetchHistoryYet": [
+      "还没有收取记录",
+      "No fetch history yet"
+    ],
+    "billdeskCannotFollowDownloadLinksIn": [
+      "暂不支持从邮件正文中的下载链接取票（如百望云通知邮件），这类发票请下载后上传。",
+      "Billdesk cannot follow download links in email messages, such as Baiwang Cloud notifications. Download those invoices and upload them manually."
+    ],
+    "intakeFolder": [
+      "收票目录",
+      "Intake folder"
+    ],
+    "invoicesToImport": [
+      "待导入发票",
+      "Invoices to import"
+    ],
+    "placePdfZipXmlOrOfd": [
+      "将电子发票 PDF、ZIP、XML 或 OFD 放入此目录，勾选后进入待复核。",
+      "Place PDF, ZIP, XML or OFD invoices here, then select them for review."
+    ],
+    "openFolder": [
+      "打开目录",
+      "Open folder"
+    ],
+    "copyPath": [
+      "复制目录",
+      "Copy path"
+    ],
+    "refreshFolder": [
+      "刷新目录",
+      "Refresh folder"
+    ],
+    "invoicesInFolder": [
+      "目录发票",
+      "Invoices in folder"
+    ],
+    "selectAllPendingInvoicesInThis": [
+      "全选目录中待导入的发票",
+      "Select all pending invoices in this folder"
+    ],
+    "invoiceNoIssuer": [
+      "发票号码 / 开票方",
+      "Invoice no. / Issuer"
+    ],
+    "invoiceAmountCny": [
+      "票面金额（元）",
+      "Invoice amount (CNY)"
+    ],
+    "billingPeriodsCny": [
+      "账期归属（元）",
+      "Billing periods (CNY)"
+    ],
+    "noInvoicesInThisFolder": [
+      "目录中暂无发票",
+      "No invoices in this folder"
+    ],
+    "retryFailedFiles": [
+      "重试失败文件",
+      "Retry failed files"
+    ],
+    "viewPendingDocuments": [
+      "查看待复核单据 ↗",
+      "View pending documents ↗"
+    ],
+    "assignEachDocumentToTheCompany": [
+      "归属公司是承担费用或取得收入的主体。项目和其他无关事项用标签记录，同一笔金额不会因为多个标签重复入账。",
+      "Assign each document to the company that incurred the expense or earned the income. Use tags for projects and other details. Multiple tags never duplicate the amount."
+    ],
+    "myDefaultCompany": [
+      "我的默认公司",
+      "My default company"
+    ],
+    "preselectedOnlyWhenThereSNo": [
+      "仅在票面未匹配公司且没有冲突时预选，保存前可更改。仅对本人有效。",
+      "Preselected only when there’s no match or conflict. You can change it before saving. This setting applies only to you."
+    ],
+    "youCanViewCompaniesContactAn": [
+      "当前账号可以查看公司。新增公司请联系管理员。",
+      "You can view companies. Contact an administrator to add one."
+    ],
+    "newCompany": [
+      "新增公司",
+      "New company"
+    ],
+    "enterTheCompanyNameAndTax": [
+      "填写公司名称和纳税人识别号。只有管理员可以添加。",
+      "Enter the company name and tax ID. Only administrators can add companies."
+    ],
+    "companyName": [
+      "公司名称",
+      "Company name"
+    ],
+    "taxIdOptional": [
+      "纳税人识别号（选填）",
+      "Tax ID (optional)"
+    ],
+    "addCompany": [
+      "添加公司",
+      "Add company"
+    ],
+    "classificationRules": [
+      "规则中心",
+      "Classification rules"
+    ],
+    "suggestCategoriesAndTagsByCompany": [
+      "按归属公司、供应商和项目关键词自动建议类别与标签。复核时可勾选记住规则。",
+      "Suggest categories and tags by company, supplier and item keyword. You can save rules during review."
+    ],
+    "manageRules": [
+      "管理规则",
+      "Manage rules"
+    ],
+    "findCompaniesInExistingInvoices": [
+      "从已有发票发现公司",
+      "Find companies in existing invoices"
+    ],
+    "reviewUnassignedInvoicesGroupedByBuyer": [
+      "按票面购买方和销售方，列出还没有归属的发票。核对后可以一次归入。",
+      "Review unassigned invoices grouped by buyer and seller, then assign them in bulk."
+    ],
+    "find": [
+      "查找",
+      "Find"
+    ],
+    "companyList": [
+      "公司列表",
+      "Company list"
+    ],
+    "taxId": [
+      "纳税人识别号",
+      "Tax ID"
+    ],
+    "noCompaniesSetUp": [
+      "尚未配置公司",
+      "No companies set up"
+    ],
+    "youCanStillReviewExistingDocuments": [
+      "已有单据可以继续复核，归属留空。",
+      "You can still review existing documents and leave the company blank."
+    ],
+    "membersAndInvitations": [
+      "成员与邀请管理",
+      "Members and invitations"
+    ],
+    "inviteAColleague": [
+      "邀请企业成员",
+      "Invite a colleague"
+    ],
+    "inviteDraftHint": [
+      "草稿将在默认邮件应用中打开。邀请链接 72 小时内有效。",
+      "A draft will open in your default mail app. The link expires in 72 hours."
+    ],
+    "colleagueSWorkEmail": [
+      "成员企业邮箱",
+      "Colleague’s work email"
+    ],
+    "inviteFromMyWorkEmail": [
+      "用我的企业邮箱邀请",
+      "Invite from my work email"
+    ],
+    "invitationEmailDraft": [
+      "邀请邮件草稿",
+      "Invitation email draft"
+    ],
+    "singleUseInvitationLink": [
+      "一次性邀请链接",
+      "Single-use invitation link"
+    ],
+    "reopenDraft": [
+      "再次打开邮件草稿",
+      "Reopen draft"
+    ],
+    "copyInvitationLink": [
+      "复制邀请链接",
+      "Copy invitation link"
+    ],
+    "copyEmailBody": [
+      "复制邮件正文",
+      "Copy email body"
+    ],
+    "collapse": [
+      "收起",
+      "Collapse"
+    ],
+    "memberList": [
+      "成员列表",
+      "Member list"
+    ],
+    "workspaceMembers": [
+      "工作区成员",
+      "Workspace members"
+    ],
+    "role": [
+      "角色",
+      "Role"
+    ],
+    "companyAccess": [
+      "可处理主体",
+      "Company access"
+    ],
+    "lastSignIn": [
+      "最近登录",
+      "Last sign-in"
+    ],
+    "noMembersYet": [
+      "暂无成员记录",
+      "No members yet"
+    ],
+    "invitationHistory": [
+      "邀请记录",
+      "Invitation history"
+    ],
+    "invitedEmail": [
+      "受邀邮箱",
+      "Invited email"
+    ],
+    "expires": [
+      "有效期至",
+      "Expires"
+    ],
+    "noInvitationsYet": [
+      "暂无邀请记录",
+      "No invitations yet"
+    ],
+    "ledgerBackups": [
+      "账本备份",
+      "Ledger backups"
+    ],
+    "backupRetention": [
+      "工作台运行时每天在本机加密备份一次，保留最近 14 份自动备份。手动和恢复前备份单独保留。",
+      "Billdesk creates an encrypted local backup daily while running. It keeps the latest 14 automatic backups and stores manual and pre-restore backups separately."
+    ],
+    "backUpNow": [
+      "立即备份",
+      "Back up now"
+    ],
+    "refreshBackups": [
+      "刷新备份",
+      "Refresh backups"
+    ],
+    "timeAndType": [
+      "时间与类型",
+      "Time and type"
+    ],
+    "size": [
+      "大小",
+      "Size"
+    ],
+    "aiAutofill": [
+      "AI 补全",
+      "AI autofill"
+    ],
+    "letTheModelFillBlankFields": [
+      "复核时可以让模型补全空白字段。结果只填进表单，确认复核前不会保存。",
+      "Let the model fill blank fields during review. Suggestions appear in the form and are only saved when you confirm the review."
+    ],
+    "provider": [
+      "服务商",
+      "Provider"
+    ],
+    "apiEndpoint": [
+      "接口地址",
+      "API endpoint"
+    ],
+    "model": [
+      "模型",
+      "Model"
+    ],
+    "popularModelsIncludeQwenPlusQwen": [
+      "常用 qwen-plus、qwen-max、qwen-turbo",
+      "Popular models include qwen-plus, qwen-max and qwen-turbo"
+    ],
+    "enableAiAutofill": [
+      "启用 AI 补全",
+      "Enable AI autofill"
+    ],
+    "aiKeyNote": [
+      "请从百炼控制台复制业务空间的 API Key 和接口地址，两者需属于同一地域。",
+      "Copy the workspace API key and endpoint from the Alibaba Cloud Model Studio console. Both must be in the same region."
+    ],
+    "aiPrivacyNote": [
+      "使用 AI 补全时，这张发票识别出的文字会发送给模型服务商。",
+      "AI autofill sends the text extracted from this invoice to the model provider."
+    ],
+    "close": [
+      "关闭",
+      "Close"
+    ],
+    "reviewDocument": [
+      "复核单据",
+      "Review document"
+    ],
+    "closeReview": [
+      "关闭复核",
+      "Close review"
+    ],
+    "originalAndHistory": [
+      "原件与记录",
+      "Original and history"
+    ],
+    "original": [
+      "单据原件",
+      "Original"
+    ],
+    "extractedText": [
+      "识别原文",
+      "Extracted text"
+    ],
+    "compareLinks": [
+      "关联比较",
+      "Compare links"
+    ],
+    "activity": [
+      "操作记录",
+      "Activity"
+    ],
+    "checkFields": [
+      "核对字段",
+      "Check fields"
+    ],
+    "suggestCategory": [
+      "类别建议",
+      "Suggest category"
+    ],
+    "automaticAssignment": [
+      "自动归属",
+      "Automatic assignment"
+    ],
+    "confirmAssignmentToTheSelectedCompany": [
+      "确认归属所选公司",
+      "Confirm assignment to the selected company"
+    ],
+    "saveAClassificationRuleForThis": [
+      "记住此公司的分类规则",
+      "Save a classification rule for this company"
+    ],
+    "ruleKeyword": [
+      "规则关键词",
+      "Rule keyword"
+    ],
+    "enterAKeywordFromTheGoods": [
+      "填写商品或服务中的关键词",
+      "Enter a keyword from the goods or services"
+    ],
+    "selectTheCheckboxToSaveA": [
+      "仅在勾选后保存。需要已选公司、供应商和关键词。规则只用于该公司，并记下本次费用类别和项目标签。",
+      "Select the checkbox to save. A company, supplier and keyword are required. The rule applies only to this company and remembers the expense category and project tags."
+    ],
+    "loadLatestVersion": [
+      "载入最新版本",
+      "Load latest version"
+    ],
+    "sendToOdoo": [
+      "发送到 Odoo",
+      "Send to Odoo"
+    ],
+    "saveDraft": [
+      "保存草稿",
+      "Save draft"
+    ],
+    "confirmReview": [
+      "确认复核",
+      "Confirm review"
+    ],
+    "closePairingWindow": [
+      "关闭连接窗口",
+      "Close pairing window"
+    ],
+    "connectYourPhoneAndComputerTo": [
+      "手机与电脑连入同一网络。打开青账 App，点「连接工作台 → 扫码配对」。用系统相机扫码会打开手机配对指引。",
+      "Connect your phone and computer to the same network. In Billdesk, tap Connect to workspace → Scan to pair. Scanning with the phone camera opens pairing instructions."
+    ],
+    "scanThisQrCodeInBilldesk": [
+      "用青账 App 扫描此二维码配对",
+      "Scan this QR code in Billdesk to pair"
+    ],
+    "enterAddressAndCodeManually": [
+      "手动输入地址和配对码",
+      "Enter address and code manually"
+    ],
+    "workspaceAddress": [
+      "工作台地址",
+      "Workspace address"
+    ],
+    "pairingCode": [
+      "配对码",
+      "Pairing code"
+    ],
+    "copyConnectionDetails": [
+      "复制连接信息",
+      "Copy connection details"
+    ],
+    "generateNewQrCode": [
+      "重新生成二维码",
+      "Generate new QR code"
+    ],
+    "testInASimulatorOnThis": [
+      "在这台 Mac 的模拟器里测试",
+      "Test in a simulator on this Mac"
+    ],
+    "androidEmulatorAddress": [
+      "安卓模拟器地址为",
+      "Android emulator address"
+    ],
+    "iphoneSimulatorAddress": [
+      "，iPhone 模拟器为",
+      ", iPhone simulator address"
+    ],
+    "useTheSamePairingCode": [
+      "。配对码相同。",
+      ". Use the same pairing code."
+    ],
+    "pairedDevices": [
+      "已配对设备",
+      "Paired devices"
+    ],
+    "savedLeaveBlankToKeepUnchanged": [
+      "已保存，留空则不修改",
+      "Saved. Leave blank to keep unchanged"
+    ],
+    "filledBlankFieldCheckAgainstThe": [
+      "已由 {0} 补全 {1} 个空白字段，请对照原件确认。",
+      "{0} filled {1} blank field{1:s}. Check against the original."
+    ],
+    "noMissingInformationFound": [
+      "没有找到可补全的内容。",
+      "No missing information found."
+    ],
+    "anotherResultDidNotMatchThe": [
+      "另有 {0} 个结果与原文不符，未采用。",
+      " Discarded {0} result{0:s} that did not match the original."
+    ],
+    "invoiceAnalysisVerifyBeforeSaving": [
+      "票面分析 · 请人工核对后保存",
+      "Invoice analysis · Verify before saving"
+    ],
+    "evidenceWithContext": [
+      "{0}（{1}）",
+      "{0} ({1})"
+    ],
+    "assignTo": [
+      "选择归属公司 · {0}",
+      "Assign to {0}"
+    ],
+    "originalText": [
+      "原文：{0}",
+      "Original text: {0}"
+    ],
+    "noMatchingCompanyOrPotentialIssues": [
+      "未匹配到公司或发现可提示的异常。",
+      "No matching company or potential issues found."
+    ],
+    "saved": [
+      "已保存",
+      "Saved"
+    ],
+    "noApiKeySaved": [
+      "尚未保存 API Key",
+      "No API key saved"
+    ],
+    "savedNotice": [
+      "已保存。",
+      "Saved."
+    ],
+    "connectingToTheModelWithSaved": [
+      "正在用已保存的设置连接模型…",
+      "Connecting to the model with saved settings…"
+    ],
+    "connectedTo": [
+      "连接成功：{0}。",
+      "Connected to {0}."
+    ],
+    "importSelectedCount": [
+      "导入所选（{0}）",
+      "Import selected ({0})"
+    ],
+    "selected": [
+      "已选 {0} 张",
+      "{0} selected"
+    ],
+    "alibabaCloudDisconnected": [
+      "尚未连接阿里云",
+      "Alibaba Cloud disconnected"
+    ],
+    "waitingForAlibabaCloudSignIn": [
+      "等待阿里云登录",
+      "Waiting for Alibaba Cloud sign-in"
+    ],
+    "waitingForAlibabaCloudInvoices": [
+      "正在等待阿里云开票记录",
+      "Waiting for Alibaba Cloud invoices"
+    ],
+    "noIssuedInvoicesOnThisPage": [
+      "本页暂无已开发票",
+      "No issued invoices on this page"
+    ],
+    "selectConnectToAlibabaCloudTo": [
+      "点击「连接阿里云」打开官方发票窗口。登录后即可在这里勾选要导入的发票。",
+      "Select “Connect to Alibaba Cloud” to open the official invoice window. Sign in and select invoices here to import."
+    ],
+    "finishSigningInInTheAlibaba": [
+      "请在阿里云窗口完成登录。回到青账后，发票列表会自动载入。",
+      "Sign in through the Alibaba Cloud window. The invoice list will load automatically when you return to Billdesk."
+    ],
+    "theInvoiceListHasnTLoaded": [
+      "阿里云列表尚未载入，可以重试读取。",
+      "The invoice list hasn’t loaded yet. Try again."
+    ],
+    "refreshTheListOrSwitchPages": [
+      "可以刷新列表或切换页码。",
+      "Refresh the list or switch pages."
+    ],
+    "monthNumber": [
+      "{0} 月",
+      "{0}"
+    ],
+    "yearSeparator": [
+      " 年 ",
+      "-"
+    ],
+    "thisPage": [
+      "本页",
+      "This page"
+    ],
+    "invoiceRecord": [
+      "{0} · {1} 条开票记录",
+      "{0} · {1} invoice record{1:s}"
+    ],
+    "excludedFromThisMonthDueTo": [
+      "。另有 {0} 条未能核实开票日，未计入本月。",
+      ". Excluded from this month due to unverified issue dates: {0}."
+    ],
+    "sourceAlibabaCloudBillingAndCost": [
+      "数据来源 · 阿里云费用与成本",
+      "Source · Alibaba Cloud Billing and Cost Management"
+    ],
+    "reconnectToAlibabaCloud": [
+      "重新连接阿里云",
+      "Reconnect to Alibaba Cloud"
+    ],
+    "showSignInWindow": [
+      "查看登录窗口",
+      "Show sign-in window"
+    ],
+    "retry": [
+      "重试读取",
+      "Retry"
+    ],
+    "page": [
+      "第 {0} 页",
+      "Page {0}"
+    ],
+    "selectInvoice": [
+      "选择发票 {0}",
+      "Select invoice {0}"
+    ],
+    "identityUnconfirmed": [
+      "身份待确认",
+      "Identity unconfirmed"
+    ],
+    "alreadyImportedViewTheDocumentIn": [
+      "此发票已导入，可在本行查看单据",
+      "Already imported. View the document in this row."
+    ],
+    "importedView": [
+      "已导入 · 查看",
+      "Imported · View"
+    ],
+    "viewImportedInvoice": [
+      "查看已导入的发票 {0}",
+      "View imported invoice {0}"
+    ],
+    "unavailable": [
+      "暂不可导入",
+      "Unavailable"
+    ],
+    "originalPdf": [
+      "PDF 原件",
+      "Original PDF"
+    ],
+    "recordOnly": [
+      "仅开票记录",
+      "Record only"
+    ],
+    "unableToReadInvoices": [
+      "暂时无法读取发票",
+      "Unable to read invoices"
+    ],
+    "readingInvoiceRecordsViaAgentBrowser": [
+      "正在通过 agent-browser 读取官方开票记录…",
+      "Reading invoice records via agent-browser…"
+    ],
+    "checkingIssueDatesOnEachPage": [
+      "正在逐页核对官方开票日期…",
+      "Checking issue dates on each page…"
+    ],
+    "localQwenIsIdentifyingTheMonth": [
+      "本地千问正在解析月份，浏览器将核对各页开票日期…",
+      "Local Qwen is identifying the month. The browser will check issue dates on each page…"
+    ],
+    "loadingInvoiceList": [
+      "正在加载发票…",
+      "Loading invoices…"
+    ],
+    "readingInvoices": [
+      "正在读取发票…",
+      "Reading invoices…"
+    ],
+    "checkingIssueDates": [
+      "正在核对开票日期…",
+      "Checking issue dates…"
+    ],
+    "exportedPdfToTheIntakeFolder": [
+      "已导出 {0} 张 PDF 到收票目录",
+      "Exported {0} PDF{0:s} to the intake folder"
+    ],
+    "alreadyInTheIntakeFolder": [
+      "{0} 张已在收票目录中",
+      "{0} already in the intake folder"
+    ],
+    "importedOriginalPdf": [
+      "已导入 {0} 张 PDF 原件",
+      "Imported {0} original PDF{0:s}"
+    ],
+    "savedInvoiceRecordWithScreenshots": [
+      "已保存 {0} 条开票记录及来源截图",
+      "Saved {0} invoice record{0:s} with screenshots"
+    ],
+    "alreadyInBilldesk": [
+      "{0} 张已在青账中",
+      "{0} already in Billdesk"
+    ],
+    "importedOutsideYourAccessScope": [
+      "{0} 张已导入，但归属不在你的可处理范围内",
+      "{0} imported outside your access scope"
+    ],
+    "sentenceBreak": [
+      "。",
+      "."
+    ],
+    "exportingSelectedOriginals": [
+      "正在导出所选原件…",
+      "Exporting selected originals…"
+    ],
+    "importingSelectedInvoices": [
+      "正在导入所选发票…",
+      "Importing selected invoices…"
+    ],
+    "verifyingIssueDatesPageOf": [
+      "正在核对官方开票日期 · 第 {0} / {1} 页",
+      "Verifying issue dates · Page {0} of {1}"
+    ],
+    "verifyingIssueDatesPage": [
+      "正在核对官方开票日期 · 第 {0} 页",
+      "Verifying issue dates · Page {0}"
+    ],
+    "documentType": [
+      "单据类型",
+      "Document type"
+    ],
+    "documentNumber": [
+      "单据编号",
+      "Document number"
+    ],
+    "supplier": [
+      "供应商",
+      "Supplier"
+    ],
+    "supplierTaxId": [
+      "供应商税号",
+      "Supplier tax ID"
+    ],
+    "buyer": [
+      "购买方",
+      "Buyer"
+    ],
+    "buyerTaxId": [
+      "购买方税号",
+      "Buyer tax ID"
+    ],
+    "assignedCompany": [
+      "归属公司",
+      "Assigned company"
+    ],
+    "expenseOwnership": [
+      "费用归属",
+      "Expense ownership"
+    ],
+    "paidUpfrontBy": [
+      "垫付人",
+      "Paid upfront by"
+    ],
+    "purchaseOrSale": [
+      "购销方向",
+      "Purchase or sale"
+    ],
+    "projectTags": [
+      "项目标签",
+      "Project tags"
+    ],
+    "goodsOrServices": [
+      "商品或服务",
+      "Goods or services"
+    ],
+    "currency": [
+      "币种",
+      "Currency"
+    ],
+    "subtotalExclTax": [
+      "不含税金额",
+      "Subtotal excl. tax"
+    ],
+    "tax": [
+      "税额",
+      "Tax"
+    ],
+    "invoiceTotalInclTax": [
+      "发票含税合计",
+      "Invoice total incl. tax"
+    ],
+    "amountPaid": [
+      "已付金额",
+      "Amount paid"
+    ],
+    "outstandingBalance": [
+      "未付余额",
+      "Outstanding balance"
+    ],
+    "invoice": [
+      "发票",
+      "Invoice"
+    ],
+    "receipt": [
+      "收据",
+      "Receipt"
+    ],
+    "creditNoteRedLetterInvoice": [
+      "贷项 / 红字发票",
+      "Credit note / Red-letter invoice"
+    ],
+    "quote": [
+      "报价单",
+      "Quote"
+    ],
+    "proFormaInvoice": [
+      "形式发票",
+      "Pro forma invoice"
+    ],
+    "unsupportedDocument": [
+      "待支持的单据",
+      "Unsupported document"
+    ],
+    "processing": [
+      "识别中",
+      "Processing"
+    ],
+    "awaitingReview": [
+      "待复核",
+      "Awaiting review"
+    ],
+    "needsManualAttention": [
+      "需手动处理",
+      "Needs manual attention"
+    ],
+    "originalFileConflict": [
+      "原件有冲突",
+      "Original file conflict"
+    ],
+    "reviewed": [
+      "已复核",
+      "Reviewed"
+    ],
+    "couldnTConnectToTheDesktop": [
+      "连接电脑工作台失败，请检查服务是否运行。",
+      "Couldn’t connect to the desktop workspace. Check that the service is running."
+    ],
+    "requestFailed": [
+      "请求失败（{0}）",
+      "Request failed ({0})"
+    ],
+    "yourSessionExpiredOrYourAccount": [
+      "登录已失效或账号已被停用，请重新登录。",
+      "Your session expired or your account was disabled. Sign in again."
+    ],
+    "image": [
+      "图片",
+      "Image"
+    ],
+    "file": [
+      "文件",
+      "File"
+    ],
+    "currencyUnspecifiedExcludedFromOtherTotals": [
+      "未标明币种，未并入其他合计",
+      "Currency unspecified. Excluded from other totals."
+    ],
+    "excludedFromTotalsDueToUnspecified": [
+      "{0} 份未标明币种，未并入合计",
+      "Excluded from totals due to unspecified currency: {0}"
+    ],
+    "importHintConfirmManuallyIfThe": [
+      "本次批量导入指定：{0}。仅作提示，与识别结果不一致时需人工确认。",
+      "Import hint: {0}. Confirm manually if the company on the document differs."
+    ],
+    "noCompanySpecifiedForThisBatch": [
+      "本次批量导入不指定公司。",
+      "No company specified for this batch."
+    ],
+    "noDefaultCompany": [
+      "不设默认公司",
+      "No default company"
+    ],
+    "defaultCompanyUpdated": [
+      "默认公司已更新",
+      "Default company updated"
+    ],
+    "companyCount": [
+      "{0} 家",
+      "{0} compan{0:y:ies}"
+    ],
+    "documentsForTotal": [
+      "{0}{1}的单据，共 {2} 份",
+      "{0} documents for {1} ({2} total)"
+    ],
+    "view": [
+      "查看",
+      "View"
+    ],
+    "document": [
+      "{0} 份",
+      "{0} document{0:s}"
+    ],
+    "disabled": [
+      "已停用",
+      "Disabled"
+    ],
+    "documentsFor": [
+      "{0}的单据",
+      "Documents for {0}"
+    ],
+    "totalPendingReviewed": [
+      "共 {0} 份 · 待处理 {1} · 已复核 {2}",
+      "{0} total · {1} pending · {2} reviewed"
+    ],
+    "invoiceNumber": [
+      "发票号码",
+      "Invoice number"
+    ],
+    "cancel": [
+      "取消",
+      "Cancel"
+    ],
+    "companyUpdated": [
+      "已更新公司：{0}",
+      "Company updated: {0}"
+    ],
+    "edit": [
+      "编辑",
+      "Edit"
+    ],
+    "enable": [
+      "启用",
+      "Enable"
+    ],
+    "enabled": [
+      "已启用：{0}",
+      "Enabled: {0}"
+    ],
+    "disable": [
+      "停用",
+      "Disable"
+    ],
+    "disableNewDocumentsWillNoLonger": [
+      "停用「{0}」？新单据不再自动归入该公司，已有单据保留。",
+      "Disable “{0}”? New documents will no longer be assigned to this company automatically. Existing documents will be kept."
+    ],
+    "disabledCompany": [
+      "已停用：{0}",
+      "Disabled: {0}"
+    ],
+    "destinationCompany": [
+      "合并到的公司",
+      "Destination company"
+    ],
+    "mergeInto": [
+      "合并到…",
+      "Merge into…"
+    ],
+    "moveDocumentFromToThisWill": [
+      "把「{0}」的 {1} 份单据合并到「{2}」？合并后「{3}」会被删除。",
+      "Move {1} document{1:s} from “{0}” to “{2}”? This will delete “{3}”."
+    ],
+    "mergedInto": [
+      "已合并到：{0}",
+      "Merged into: {0}"
+    ],
+    "delete": [
+      "删除",
+      "Delete"
+    ],
+    "deleteCompany": [
+      "删除公司「{0}」？",
+      "Delete company “{0}”?"
+    ],
+    "deleted": [
+      "已删除：{0}",
+      "Deleted: {0}"
+    ],
+    "mergeOrDisableThisCompanyFirst": [
+      "有单据归属此公司，请先合并或改为停用",
+      "Merge or disable this company first. It still has assigned documents."
+    ],
+    "searchAgain": [
+      "重新查找",
+      "Search again"
+    ],
+    "noUnassignedInvoices": [
+      "没有待归属的发票。",
+      "No unassigned invoices."
+    ],
+    "nameNotRecognized": [
+      "未识别名称",
+      "Name not recognized"
+    ],
+    "alreadyListed": [
+      "已是公司",
+      "Already listed"
+    ],
+    "taxIdValue": [
+      "税号 {0}",
+      "Tax ID {0}"
+    ],
+    "noTaxId": [
+      "未填税号",
+      "No tax ID"
+    ],
+    "buyerOnSellerOn": [
+      "作为购买方 {0} 张 · 作为销售方 {1} 张",
+      "Buyer on {0} · Seller on {1}"
+    ],
+    "assignToThisCompany": [
+      "归入该公司（{0} 张）",
+      "Assign to this company ({0})"
+    ],
+    "addCompanyAndAssign": [
+      "添加为公司并归入（{0} 张）",
+      "Add company and assign ({0})"
+    ],
+    "onlyAdministratorsCanAddCompanies": [
+      "添加公司需要管理员",
+      "Only administrators can add companies"
+    ],
+    "noCompanyAssigned": [
+      "不归属任何公司",
+      "No company assigned"
+    ],
+    "shownInLedger": [
+      "台账显示：{0}",
+      "Shown in ledger: {0}"
+    ],
+    "companyById": [
+      "公司 {0}",
+      "Company {0}"
+    ],
+    "specifiedAtImport": [
+      "导入时指定：{0}",
+      "Specified at import: {0}"
+    ],
+    "candidates": [
+      "候选",
+      "Candidates"
+    ],
+    "assignmentUnresolvedCheckTheBoxTo": [
+      "当前归属未确定。勾选确认后才会按所选公司保存，系统不会自动改记。",
+      "Assignment unresolved. Check the box to confirm the selected company. Billdesk won’t reassign it automatically."
+    ],
+    "checkTheBoxToConfirmA": [
+      "更改归属公司时需要勾选确认。",
+      "Check the box to confirm a change of company."
+    ],
+    "importHint": [
+      "导入指定：{0}",
+      "Import hint: {0}"
+    ],
+    "candidateList": [
+      "候选：{0}",
+      "Candidates: {0}"
+    ],
+    "listSeparator": [
+      "、",
+      ", "
+    ],
+    "workspaceOverviewBilldesk": [
+      "工作台概览 · 青账",
+      "Workspace overview · Billdesk"
+    ],
+    "pageTitle": [
+      "{0} · 青账",
+      "{0} · Billdesk"
+    ],
+    "ledgerEntries": [
+      "入账明细",
+      "Ledger entries"
+    ],
+    "exportsIncludeOnlyReviewedDocumentsMatching": [
+      "导出只包含同时满足这些条件的已复核单据。",
+      "Exports include only reviewed documents matching all these filters."
+    ],
+    "review": [
+      "复核",
+      "Review"
+    ],
+    "viewPrefix": [
+      "查看 ",
+      "View "
+    ],
+    "reviewPrefix": [
+      "复核 ",
+      "Review "
+    ],
+    "allIssuesOfThisTypeResolved": [
+      "这一类异常已处理完",
+      "All issues of this type resolved"
+    ],
+    "noMatchingDocuments": [
+      "没有匹配的单据",
+      "No matching documents"
+    ],
+    "noLedgerEntriesYet": [
+      "暂无入账记录",
+      "No ledger entries yet"
+    ],
+    "noDocumentsAwaitingReview": [
+      "暂无待复核单据",
+      "No documents awaiting review"
+    ],
+    "tryChangingTheCompanyInvoiceType": [
+      "可以调整公司、票据类型、方向、费用类别或标签。",
+      "Try changing the company, invoice type, direction, expense category or tags."
+    ],
+    "tryAnotherSourceOrClearThe": [
+      "可以切换来源或清除搜索条件。",
+      "Try another source or clear the search."
+    ],
+    "tryTheSupplierNameOrDocument": [
+      "试试供应商名称或单据编号。",
+      "Try the supplier name or document number."
+    ],
+    "documentsAppearInTheLedgerAfter": [
+      "单据确认复核后会列入台账。",
+      "Documents appear in the ledger after review."
+    ],
+    "importFilesPairAPhoneTo": [
+      "在电脑导入文件、连接手机拍摄，或载入示例体验。",
+      "Import files, pair a phone to take photos or load samples."
+    ],
+    "allPending": [
+      "全部待处理",
+      "All pending"
+    ],
+    "duplicateSkipped": [
+      "{0}　重复，未新建",
+      "{0} · Duplicate skipped"
+    ],
+    "importOutOfScope": [
+      "已导入，归属不在你的可处理范围内",
+      "Imported outside your access scope"
+    ],
+    "failed": [
+      "{0}　失败{1}",
+      "{0} · Failed{1}"
+    ],
+    "detailSuffix": [
+      "：{0}",
+      ": {0}"
+    ],
+    "importedWithCompanyHint": [
+      "{0}　已导入，提示公司：{1}",
+      "{0} · Imported with company hint: {1}"
+    ],
+    "imported": [
+      "{0}　已导入",
+      "{0} · Imported"
+    ],
+    "fileError": [
+      "{0}　失败：{1}",
+      "{0} · Failed: {1}"
+    ],
+    "importedCount": [
+      "已导入 {0} 份",
+      "Imported: {0}"
+    ],
+    "duplicatesSkipped": [
+      "重复，未新建 {0} 份",
+      "Duplicates skipped: {0}"
+    ],
+    "outsideYourAccessScope": [
+      "归属不在你的可处理范围 {0} 份",
+      "Outside your access scope: {0}"
+    ],
+    "failedCount": [
+      "失败 {0} 份",
+      "Failed: {0}"
+    ],
+    "summarySeparator": [
+      "；",
+      "; "
+    ],
+    "thisDocumentChangedOnAnotherDevice": [
+      "这张单据已在另一端更新。当前输入仍在，载入最新版本后可继续。",
+      "This document changed on another device. Your input is still here. Load the latest version to continue."
+    ],
+    "invoiceLineItems": [
+      "发票项目明细",
+      "Invoice line items"
+    ],
+    "item": [
+      "项目名称",
+      "Item"
+    ],
+    "amount": [
+      "金额",
+      "Amount"
+    ],
+    "taxRate": [
+      "税率",
+      "Tax rate"
+    ],
+    "specification": [
+      "规格型号",
+      "Specification"
+    ],
+    "quantity": [
+      "数量",
+      "Quantity"
+    ],
+    "unit": [
+      "单位",
+      "Unit"
+    ],
+    "unitPrice": [
+      "单价",
+      "Unit price"
+    ],
+    "seller": [
+      "销售方",
+      "Seller"
+    ],
+    "subtotal": [
+      "金额合计",
+      "Subtotal"
+    ],
+    "totalTax": [
+      "税额合计",
+      "Total tax"
+    ],
+    "grossTotal": [
+      "价税合计",
+      "Total incl. tax"
+    ],
+    "cnyInWords": [
+      "人民币大写",
+      "CNY in words"
+    ],
+    "notes": [
+      "备注",
+      "Notes"
+    ],
+    "issuedBy": [
+      "开票人",
+      "Issued by"
+    ],
+    "currentReviewFields": [
+      "当前复核字段",
+      "Current review fields"
+    ],
+    "noTextExtracted": [
+      "暂无识别文字",
+      "No text extracted"
+    ],
+    "viewOriginalTextLineByLine": [
+      "查看逐行原文",
+      "View original text line by line"
+    ],
+    "formattingInvoiceText": [
+      "正在整理票面文字…",
+      "Formatting invoice text…"
+    ],
+    "unableToFormatTheInvoiceExpand": [
+      "暂时无法整理票面文字，可以展开逐行原文。",
+      "Unable to format the invoice. Expand the original text below."
+    ],
+    "originalPdfName": [
+      "PDF 单据原件 {0}",
+      "Original PDF: {0}"
+    ],
+    "originalPdfDocument": [
+      "PDF 单据原件",
+      "Original PDF document"
+    ],
+    "sourceScreenshotFor": [
+      "{0}的来源截图",
+      "Source screenshot for {0}"
+    ],
+    "originalDocument": [
+      "单据原件 {0}",
+      "Original document: {0}"
+    ],
+    "originalXml": [
+      "XML 原件",
+      "Original XML"
+    ],
+    "originalOfd": [
+      "OFD 原件",
+      "Original OFD"
+    ],
+    "originalFile": [
+      "原件文件",
+      "Original file"
+    ],
+    "ofdPreviewIsUnavailableCheckThe": [
+      "OFD 不在页面内排版预览，下面是从原件读出的文字，可下载原件核对。",
+      "OFD preview is unavailable. Check the extracted text below or download the original."
+    ],
+    "previewIsUnavailableForThisFormat": [
+      "此格式不在页面内预览，请下载原件查看。",
+      "Preview is unavailable for this format. Download the original to view it."
+    ],
+    "openSourceScreenshot": [
+      "打开来源截图",
+      "Open source screenshot"
+    ],
+    "openOriginalSeparately": [
+      "单独打开原件",
+      "Open original separately"
+    ],
+    "downloadOriginal": [
+      "下载原件",
+      "Download original"
+    ],
+    "screenshotCaption": [
+      "{0}的来源截图。",
+      "Source screenshot for {0}."
+    ],
+    "link": [
+      "关联",
+      "Link"
+    ],
+    "merge": [
+      "合并",
+      "Merge"
+    ],
+    "ignore": [
+      "忽略",
+      "Ignore"
+    ],
+    "undo": [
+      "撤销",
+      "Undo"
+    ],
+    "needsVerification": [
+      "待核对",
+      "Needs verification"
+    ],
+    "linkedAutomatically": [
+      "已自动关联",
+      "Linked automatically"
+    ],
+    "linked": [
+      "已关联",
+      "Linked"
+    ],
+    "merged": [
+      "已合并",
+      "Merged"
+    ],
+    "ignored": [
+      "已忽略",
+      "Ignored"
+    ],
+    "loadingRelatedDocuments": [
+      "正在读取关联单据…",
+      "Loading related documents…"
+    ],
+    "noDocumentsToCompare": [
+      "暂无可比较的单据",
+      "No documents to compare"
+    ],
+    "invoiceAndReceipt": [
+      "发票与收据",
+      "Invoice and receipt"
+    ],
+    "duplicateDocuments": [
+      "重复单据",
+      "Duplicate documents"
+    ],
+    "primaryDocument": [
+      " · 主单据：{0}",
+      " · Primary document: {0}"
+    ],
+    "field": [
+      "字段",
+      "Field"
+    ],
+    "thisMayChangeTheLedgerAnd": [
+      "操作可能改变台账和汇总金额。",
+      "This may change the ledger and summary totals."
+    ],
+    "theReviewWillReloadAndUnsaved": [
+      "复核页会重新加载，未保存的输入将丢失。",
+      "The review will reload and unsaved changes will be lost."
+    ],
+    "confirmLinkAction": [
+      "{0}「{1}」？{2}",
+      "{0} “{1}”? {2}"
+    ],
+    "noActivityYet": [
+      "暂无操作记录",
+      "No activity yet"
+    ],
+    "defaultCompanyAwaitingConfirmation": [
+      " · 默认公司，待确认",
+      " · Default company, awaiting confirmation"
+    ],
+    "sourceScreenshot": [
+      "来源截图",
+      "Source screenshot"
+    ],
+    "invoiceHistory": [
+      "开票记录",
+      "Invoice record"
+    ],
+    "billingPeriods": [
+      "消费账期归属  {0}",
+      "Billing periods: {0}"
+    ],
+    "currencyUnconfirmed": [
+      "币种待确认",
+      "Currency unconfirmed"
+    ],
+    "aiAutofillAndAnalysis": [
+      "AI 补全与分析",
+      "AI autofill and analysis"
+    ],
+    "chooseAnExpenseCategory": [
+      "选择费用类别",
+      "Choose an expense category"
+    ],
+    "disabledName": [
+      "{0}（已停用）",
+      "{0} (disabled)"
+    ],
+    "unconfirmed": [
+      "待确认",
+      "Unconfirmed"
+    ],
+    "eGCnyOrLeaveBlank": [
+      "如 CNY，未知留空",
+      "e.g. CNY, or leave blank if unknown"
+    ],
+    "separateWithCommasEGEast": [
+      "用逗号分隔，例如：华东, 一期",
+      "Separate with commas, e.g. East, Phase 1"
+    ],
+    "keptTheManuallySelectedExpenseCategory": [
+      "已保留人工选择的费用类别",
+      "Kept the manually selected expense category"
+    ],
+    "viewAmountsInTheOriginalText": [
+      "查看票面金额原文",
+      "View amounts in the original text"
+    ],
+    "confirmExpenseOwnershipOrSaveA": [
+      "请先确定费用归属，或保存草稿",
+      "Confirm expense ownership or save a draft"
+    ],
+    "enterTheNameOfThePerson": [
+      "请填写垫付人",
+      "Enter the name of the person who paid upfront"
+    ],
+    "enterTheSupplierSName": [
+      "请填写供应商名称",
+      "Enter the supplier’s name"
+    ],
+    "selectAValidDocumentDate": [
+      "请选择有效的单据日期",
+      "Select a valid document date"
+    ],
+    "selectAnExpenseCategory": [
+      "请选择费用类别",
+      "Select an expense category"
+    ],
+    "enterANonnegativeAmountWithUp": [
+      "请输入非负金额，最多两位小数",
+      "Enter a nonnegative amount with up to two decimal places"
+    ],
+    "taxMustBeBetweenZeroAnd": [
+      "税额应在零与发票含税合计之间",
+      "Tax must be between zero and the invoice total including tax"
+    ],
+    "enterAThreeLetterIsoCurrency": [
+      "请填写三位 ISO 币种代码，未知请留空",
+      "Enter a three-letter ISO currency code or leave blank if unknown"
+    ],
+    "resolveTheFollowingIssuesBeforeConfirming": [
+      "请先处理下列问题后再确认复核。",
+      "Resolve the following issues before confirming the review."
+    ],
+    "reviewConfirmedViewTheDocumentIn": [
+      "已确认复核，可在共享台账查看。",
+      "Review confirmed. View the document in the shared ledger."
+    ],
+    "draftSaved": [
+      "草稿已保存。",
+      "Draft saved."
+    ],
+    "issuesResolvedNotice": [
+      "这一类异常已处理完。",
+      "All issues of this type resolved."
+    ],
+    "pairingCodeUpdatedGenerateANew": [
+      "配对码已更新，可以重新生成二维码。",
+      "Pairing code updated. Generate a new QR code."
+    ],
+    "pairedGenerateANewQrCode": [
+      "已配对。要连接另一台手机，请重新生成二维码。",
+      "Paired. Generate a new QR code to connect another phone."
+    ],
+    "pairingCodeExpiredGenerateANew": [
+      "配对码已失效，请重新生成二维码。",
+      "Pairing code expired. Generate a new QR code."
+    ],
+    "noPairedDevices": [
+      "暂无已配对设备",
+      "No paired devices"
+    ],
+    "unpair": [
+      "解除配对",
+      "Unpair"
+    ],
+    "revokeAccessFor": [
+      "解除「{0}」的访问权限？",
+      "Revoke access for “{0}”?"
+    ],
+    "companyAdded": [
+      "已添加公司：{0}",
+      "Company added: {0}"
+    ],
+    "loadedNewSample": [
+      "已载入 {0} 份新示例。",
+      "Loaded {0} new sample{0:s}."
+    ],
+    "exportFailed": [
+      "导出失败（{0}）",
+      "Export failed ({0})"
+    ],
+    "exportFailedTryAgainLater": [
+      "导出失败，请稍后重试。",
+      "Export failed. Try again later."
+    ],
+    "generatingSuggestions": [
+      "正在生成建议…",
+      "Generating suggestions…"
+    ],
+    "checkedBlankFieldsVerifyAgainstThe": [
+      "已检查空白字段，请对照原件复核。",
+      "Checked blank fields. Verify against the original."
+    ],
+    "aiSuggestion": [
+      "AI 建议",
+      "AI suggestion"
+    ],
+    "fillingFields": [
+      "正在补全…",
+      "Filling fields…"
+    ],
+    "generatingPairingQrCode": [
+      "正在生成配对二维码…",
+      "Generating pairing QR code…"
+    ],
+    "validUntilForOneDeviceOnly": [
+      "有效至 {0}，限一台设备使用。",
+      "Valid until {0} for one device only."
+    ],
+    "qrCodeExpiredGenerateANew": [
+      "二维码已过期，请重新生成。",
+      "QR code expired. Generate a new one."
+    ],
+    "copiedPasteIntoTheAddressField": [
+      "已复制，可粘贴到 App 的地址栏。",
+      "Copied. Paste into the address field in the app."
+    ],
+    "copyTheAddressAndPairingCode": [
+      "请从上方复制地址和配对码。",
+      "Copy the address and pairing code above."
+    ],
+    "admin": [
+      " · 管理员",
+      " · Admin"
+    ],
+    "couldnTConfirmSignOutReconnect": [
+      "退出未能确认，请恢复工作台连接后重试。",
+      "Couldn’t confirm sign-out. Reconnect to the workspace and try again."
+    ],
+    "canTConnectToTheWorkspace": [
+      "无法连接工作台，请确认服务正在运行。",
+      "Can’t connect to the workspace. Check that the service is running."
+    ],
+    "signedOut": [
+      "已退出当前账号。",
+      "Signed out."
+    ],
+    "checkTheFollowingFields": [
+      "请检查以下输入：",
+      "Check the following fields:"
+    ],
+    "labeledValue": [
+      "{0}：{1}",
+      "{0}: {1}"
+    ],
+    "hide": [
+      "隐藏",
+      "Hide"
+    ],
+    "showPassword": [
+      "显示密码",
+      "Show password"
+    ],
+    "setUpAdministrator": [
+      "初始化管理员",
+      "Set up administrator"
+    ],
+    "enterTheSetupCodeFromBootstrap": [
+      "请填写 bootstrap.token 文件里的初始化码",
+      "Enter the setup code from bootstrap.token"
+    ],
+    "enterAValidWorkEmailAddress": [
+      "请输入有效的企业邮箱地址",
+      "Enter a valid work email address"
+    ],
+    "passwordRequirements": [
+      "密码长度须为 10 至 128 位，且不能全为空白字符",
+      "Use 10–128 characters, including at least one non-space character"
+    ],
+    "passwordMismatch": [
+      "两次输入的密码不一致",
+      "Passwords don’t match"
+    ],
+    "enterYourPassword": [
+      "请输入登录密码",
+      "Enter your password"
+    ],
+    "inviteDetails": [
+      "工作区企业域 @{0} · 将以成员身份加入，链接有效至 {1}。",
+      "Workspace domain @{0} · You’ll join as a member. Link expires {1}."
+    ],
+    "inviteSessionWarning": [
+      "当前已登录 {0}。如需使用此邀请链接激活新账号，请先退出当前会话。",
+      "Signed in as {0}. Sign out before using this invitation to activate a new account."
+    ],
+    "checkingSignIn": [
+      "验证登录",
+      "Checking sign-in"
+    ],
+    "manual": [
+      "手动",
+      "Manual"
+    ],
+    "automatic": [
+      "自动",
+      "Automatic"
+    ],
+    "beforeRestore": [
+      "恢复前",
+      "Before restore"
+    ],
+    "restore": [
+      "恢复",
+      "Restore"
+    ],
+    "restoreTheLedgerFromNthisOverwrites": [
+      "确认恢复 {0} 的账本？\n将覆盖当前单据、附件、公司、规则和收票记录。系统会先备份当前账本，成员和设备不会回退。请让其他成员刷新页面。",
+      "Restore the ledger from {0}?\nThis overwrites documents, attachments, companies, rules and intake history. Billdesk first backs up the current ledger. Members and devices are unaffected. Ask other members to refresh the page."
+    ],
+    "workingKeepTheWorkspaceOpen": [
+      "正在处理，请勿关闭工作台…",
+      "Working… Keep the workspace open."
+    ],
+    "loadingBackups": [
+      "正在读取备份…",
+      "Loading backups…"
+    ],
+    "automaticBackupIncompleteCheckAvailableSpace": [
+      "自动备份未完成，请检查空间或稍后重试。",
+      "Automatic backup incomplete. Check available space or try again later."
+    ],
+    "noBackupsYet": [
+      "暂无备份",
+      "No backups yet"
+    ],
+    "done": [
+      "操作完成",
+      "Done"
+    ],
+    "assignedAutomatically": [
+      "已自动归属",
+      "Assigned automatically"
+    ],
+    "multipleMatches": [
+      "有多个候选",
+      "Multiple matches"
+    ],
+    "conflictsWithSpecifiedCompany": [
+      "与指定公司冲突",
+      "Conflicts with specified company"
+    ],
+    "confirmedManually": [
+      "人工确认",
+      "Confirmed manually"
+    ],
+    "assignmentConflict": [
+      "归属冲突",
+      "Assignment conflict"
+    ],
+    "possibleDuplicate": [
+      "疑似重复",
+      "Possible duplicate"
+    ],
+    "amountMismatch": [
+      "金额不一致",
+      "Amount mismatch"
+    ],
+    "missingFields": [
+      "缺字段",
+      "Missing fields"
+    ],
+    "recognitionFailed": [
+      "识别失败",
+      "Recognition failed"
+    ],
+    "assignedInvoiceTo": [
+      "已把 {0} 张发票归入「{1}」。",
+      "Assigned {0} invoice{0:s} to “{1}”."
+    ],
+    "skipped": [
+      "另有 {0} 张未归入：{1}。",
+      " Skipped {0}: {1}."
+    ],
+    "unnamedCompany": [
+      "未命名公司 {0}",
+      "Unnamed company {0}"
+    ],
+    "enterACompanyName": [
+      "请填写公司名称。",
+      "Enter a company name."
+    ],
+    "companyNameIsTooLong": [
+      "公司名称过长。",
+      "Company name is too long."
+    ],
+    "taxIdIsTooLong": [
+      "纳税人识别号过长。",
+      "Tax ID is too long."
+    ],
+    "theImportHintDiffersFromThe": [
+      "导入时指定「{0}」，与识别结果不一致。请人工选择并确认，系统不会自动改记。",
+      "The import hint “{0}” differs from the detected company. Select and confirm a company manually. Billdesk won’t reassign it automatically."
+    ],
+    "theSpecifiedAndDetectedCompaniesDiffer": [
+      "指定公司与识别结果不一致。请人工选择并确认，系统不会自动改记。",
+      "The specified and detected companies differ. Select and confirm a company manually. Billdesk won’t reassign it automatically."
+    ],
+    "multipleCompaniesMatchSelectAndConfirm": [
+      "有多家候选公司。请选择其一并确认，系统不会自动改记。",
+      "Multiple companies match. Select and confirm one. Billdesk won’t reassign it automatically."
+    ],
+    "selectAnExistingCompanyBeforeSaving": [
+      "记住规则前，请先选择已配置的公司。",
+      "Select an existing company before saving a rule."
+    ],
+    "enterASupplierToSaveA": [
+      "记住规则需要填写供应商。",
+      "Enter a supplier to save a rule."
+    ],
+    "enterARuleKeyword": [
+      "请填写规则关键词。",
+      "Enter a rule keyword."
+    ],
+    "selectACompanyAndCheckThe": [
+      "请选择归属公司并勾选确认。系统不会自动改记。",
+      "Select a company and check the confirmation box. Billdesk won’t reassign it automatically."
+    ],
+    "checkTheBoxToConfirmReassignment": [
+      "更改归属公司需要勾选确认。",
+      "Check the box to confirm reassignment."
+    ],
+    "unableToSaveRule": [
+      "无法记住规则。",
+      "Unable to save rule."
+    ],
+    "companyExpense": [
+      "公司费用",
+      "Company expense"
+    ],
+    "billedToIndividual": [
+      "个人抬头",
+      "Billed to individual"
+    ],
+    "paidUpfrontByIndividual": [
+      "个人垫付",
+      "Paid upfront by individual"
+    ],
+    "billedToAndPaidByIndividual": [
+      "个人抬头并垫付",
+      "Billed to and paid by individual"
+    ],
+    "unassignedExpense": [
+      "待归属费用",
+      "Unassigned expense"
+    ],
+    "noComparableAmountLastMonth": [
+      "上月没有可比金额",
+      "No comparable amount last month"
+    ],
+    "unchangedFromLastMonth": [
+      "与上月持平",
+      "Unchanged from last month"
+    ],
+    "fromLastMonth": [
+      "比上月{0}{1}%",
+      "{0}{1}% from last month"
+    ],
+    "up": [
+      "增加 ",
+      "Up "
+    ],
+    "down": [
+      "减少 ",
+      "Down "
+    ],
+    "tenThousands": [
+      "{0}.{1} 万",
+      "{0}.{1} × 10,000"
+    ],
+    "currencyWithCount": [
+      "{0}（{1} 张）",
+      "{0} ({1} invoice{1:s})"
+    ],
+    "comma": [
+      "，",
+      ", "
+    ],
+    "failedStatus": [
+      "失败",
+      "Failed"
+    ],
+    "ok": [
+      "正常",
+      "OK"
+    ],
+    "notConfigured": [
+      "未设置",
+      "Not configured"
+    ],
+    "lastRun": [
+      "上次 {0}",
+      "Last run: {0}"
+    ],
+    "noActivity": [
+      "尚无记录",
+      "No activity"
+    ],
+    "pendingImport": [
+      "待导入",
+      "Pending import"
+    ],
+    "importedStatus": [
+      "已导入",
+      "Imported"
+    ],
+    "billingPeriodsAvailable": [
+      "可补充账期",
+      "Billing periods available"
+    ],
+    "checkDetails": [
+      "需核对",
+      "Check details"
+    ],
+    "intakeFolderPathCopied": [
+      "已复制收票目录",
+      "Intake folder path copied"
+    ],
+    "selectThePathAboveToCopy": [
+      "可选中上方的目录路径复制",
+      "Select the path above to copy it"
+    ],
+    "duplicateStatus": [
+      "重复，未新建",
+      "Duplicate skipped"
+    ],
+    "billingPeriodsAdded": [
+      "已补充账期",
+      "Billing periods added"
+    ],
+    "checkingSelectedOriginals": [
+      "正在核对所选原件…",
+      "Checking selected originals…"
+    ],
+    "addedForReview": [
+      "{0} 张已进入待复核",
+      "{0} awaiting review"
+    ],
+    "duplicateInvoices": [
+      "{0} 张重复，未新建",
+      "Duplicates skipped: {0}"
+    ],
+    "periodsUpdatedCount": [
+      "{0} 张已补充账期",
+      "Billing periods added: {0}"
+    ],
+    "outOfScopeCount": [
+      "{0} 张归属不在你的可处理范围内",
+      "Outside your access scope: {0}"
+    ],
+    "failedInvoices": [
+      "{0} 张失败",
+      "Failed: {0}"
+    ],
+    "tencentExmail": [
+      "腾讯企业邮",
+      "Tencent Exmail"
+    ],
+    "qqMail": [
+      "QQ 邮箱",
+      "QQ Mail"
+    ],
+    "netease163Mail": [
+      "网易 163 邮箱",
+      "NetEase 163 Mail"
+    ],
+    "netease126Mail": [
+      "网易 126 邮箱",
+      "NetEase 126 Mail"
+    ],
+    "alibabaMail": [
+      "阿里企业邮",
+      "Alibaba Mail"
+    ],
+    "neteaseEnterpriseMail": [
+      "网易企业邮",
+      "NetEase Enterprise Mail"
+    ],
+    "microsoft365OutlookUnsupported": [
+      "Microsoft 365 / Outlook（暂不支持）",
+      "Microsoft 365 / Outlook (unsupported)"
+    ],
+    "otherProvider": [
+      "其他邮箱",
+      "Other provider"
+    ],
+    "enableImapInWebmailSettingsAnd": [
+      "以上邮箱都要用授权码登录，不是网页登录密码。请先在邮箱网页版的设置中开启 IMAP 服务，再生成授权码。",
+      "Enable IMAP in webmail settings and generate an authorization code. Use that code instead of your webmail password."
+    ],
+    "forGmailEnable2StepVerification": [
+      "Gmail 要先开启两步验证，再在 Google 账号的「安全性 → 应用专用密码」中生成 16 位密码，填在授权码一栏。Google Workspace 账号需要管理员允许使用应用专用密码。在国内访问 Gmail 需要本机网络能连上 Google。",
+      "For Gmail, enable 2-Step Verification. In your Google Account, go to Security → App passwords. Generate a 16-character password and enter it as the authorization code. Google Workspace administrators must allow app passwords. This computer needs network access to Google."
+    ],
+    "microsoft365AndOutlookRequireOauth": [
+      "Microsoft 365 和 Outlook 需要 OAuth 登录，青账暂不支持。",
+      "Microsoft 365 and Outlook require OAuth, which Billdesk doesn’t yet support."
+    ],
+    "skippedReason": [
+      "已跳过：{0}",
+      "Skipped: {0}"
+    ],
+    "skippedStatus": [
+      "已跳过",
+      "Skipped"
+    ],
+    "failureReason": [
+      "失败：{0}",
+      "Failed: {0}"
+    ],
+    "noNewMessages": [
+      "没有新邮件。",
+      "No new messages."
+    ],
+    "skippedItems": [
+      "{0} 项已跳过",
+      "Skipped: {0}"
+    ],
+    "failedItems": [
+      "{0} 项失败",
+      "Failed: {0}"
+    ],
+    "mailSummary": [
+      "{0}{1}。",
+      "{0}{1}."
+    ],
+    "checkedMessage": [
+      "已检查 {0} 封邮件",
+      "Checked {0} message{0:s}"
+    ],
+    "moreMessagesWillBeFetchedLater": [
+      "还有更多邮件，稍后继续收取。",
+      " More messages will be fetched later."
+    ],
+    "noInvoiceMailboxConfigured": [
+      "尚未配置收票邮箱。",
+      "No invoice mailbox configured."
+    ],
+    "mailboxAddress": [
+      "收票邮箱 {0}",
+      "Invoice mailbox: {0}"
+    ],
+    "fetchEveryMinutes": [
+      "每 {0} 分钟自动收取",
+      "Fetch every {0} minutes"
+    ],
+    "automaticFetchingOff": [
+      "未开启自动收取",
+      "Automatic fetching off"
+    ],
+    "lastFetch": [
+      "上次收取 {0}",
+      "Last fetch: {0}"
+    ],
+    "fetching": [
+      "正在收取…",
+      "Fetching…"
+    ],
+    "lastFetchFailed": [
+      "上次收取失败：{0}",
+      "Last fetch failed: {0}"
+    ],
+    "selectFetchNowOrWaitFor": [
+      "点击「立即收取」或等待自动收取。",
+      "Select “Fetch now” or wait for the next automatic fetch."
+    ],
+    "enterAndSaveTheMailboxSettings": [
+      "在下方填写收票邮箱后保存。",
+      "Enter and save the mailbox settings below."
+    ],
+    "askYourAdministratorToSetUp": [
+      "请联系管理员配置收票邮箱。",
+      "Ask your administrator to set up the invoice mailbox."
+    ],
+    "noAuthorizationCodeSaved": [
+      "尚未保存授权码",
+      "No authorization code saved"
+    ],
+    "connectingToMailbox": [
+      "正在连接邮箱…",
+      "Connecting to mailbox…"
+    ],
+    "connectedContainsMessage": [
+      "连接成功。文件夹「{0}」中有 {1} 封邮件。",
+      "Connected. “{0}” contains {1} message{1:s}."
+    ],
+    "fetchingMessages": [
+      "正在收取邮件…",
+      "Fetching messages…"
+    ],
+    "youReInvitedToBilldesk": [
+      "邀请你加入青账",
+      "You’re invited to Billdesk"
+    ],
+    "hello": [
+      "你好，",
+      "Hello,"
+    ],
+    "openTheLinkBelowToJoin": [
+      "请打开下面的链接加入青账，并为你的企业邮箱 {0} 设置登录密码。",
+      "Open the link below to join Billdesk and set a password for your work email, {0}."
+    ],
+    "thisSingleUseLinkExpires": [
+      "链接只能使用一次，有效至 {0}。",
+      "This single-use link expires {0}."
+    ],
+    "scopeAll": [
+      "全部主体",
+      "All companies"
+    ],
+    "selectedCompanyCount": [
+      "指定 {0} 个主体",
+      "{0} selected compan{0:y:ies}"
+    ],
+    "noCompaniesSelected": [
+      "未指定主体",
+      "No companies selected"
+    ],
+    "includingUnassignedInvoices": [
+      "含未归属",
+      "including unassigned invoices"
+    ],
+    "disabledSuffix": [
+      "（已停用）",
+      " (disabled)"
+    ],
+    "pendingActivation": [
+      "待激活",
+      "Pending activation"
+    ],
+    "activated": [
+      "已激活",
+      "Activated"
+    ],
+    "expired": [
+      "已过期",
+      "Expired"
+    ],
+    "revoked": [
+      "已撤回",
+      "Revoked"
+    ],
+    "selectedCompanies": [
+      "指定主体",
+      "Selected companies"
+    ],
+    "noCompaniesSetUpYetAdd": [
+      "尚未配置公司主体，可先在「公司」中添加。",
+      "No companies set up yet. Add one under Companies."
+    ],
+    "allowAccessToUnassignedInvoices": [
+      " 可处理未归属发票",
+      " Allow access to unassigned invoices"
+    ],
+    "thisMemberCanOnlyViewAnd": [
+      "只能查看和处理所选主体的发票；绑定到该成员的手机同样受限。",
+      "This member can only view and process invoices for the selected companies. The same restriction applies to paired phones."
+    ],
+    "updatedCompanyAccessFor": [
+      "已更新 {0} 的可处理主体：{1}",
+      "Updated company access for {0}: {1}"
+    ],
+    "member": [
+      "{0} 人",
+      "{0} member{0:s}"
+    ],
+    "administrator": [
+      "管理员",
+      "Administrator"
+    ],
+    "regularMember": [
+      "普通成员",
+      "Member"
+    ],
+    "active": [
+      "在用",
+      "Active"
+    ],
+    "configure": [
+      "设置",
+      "Configure"
+    ],
+    "setCompanyAccessFor": [
+      "设置 {0} 的可处理主体",
+      "Set company access for {0}"
+    ],
+    "neverSignedIn": [
+      "从未登录",
+      "Never signed in"
+    ],
+    "yourAccount": [
+      "当前账号",
+      "Your account"
+    ],
+    "disableMember": [
+      "停用 {0}",
+      "Disable {0}"
+    ],
+    "invitation": [
+      "{0} 条",
+      "{0} invitation{0:s}"
+    ],
+    "revoke": [
+      "撤回",
+      "Revoke"
+    ],
+    "revokeInvitationFor": [
+      "撤回发给 {0} 的邀请",
+      "Revoke invitation for {0}"
+    ],
+    "used": [
+      "已使用",
+      "Used"
+    ],
+    "colleaguesCanAccessTheWorkspaceAt": [
+      "同事可通过 {0} 访问工作台。",
+      "Colleagues can access the workspace at {0}."
+    ],
+    "thisInvitationUsesTheLocalAddress": [
+      "当前邀请使用本机地址 {0}。同事从其他电脑加入前，请先配置公司内网 HTTPS 地址。",
+      "This invitation uses the local address {0}. Configure an internal HTTPS address before inviting colleagues on other computers."
+    ],
+    "inviteColleaguesAtSendingANew": [
+      "可邀请 @{0} 的同事。再次邀请同一邮箱会使旧链接失效。",
+      "Invite colleagues at @{0}. Sending a new invitation to the same address invalidates the previous link."
+    ],
+    "disableNthisWillImmediatelyEndAll": [
+      "确定停用「{0}」？\n停用后，该成员所有已登录会话将立即失效。",
+      "Disable “{0}”?\nThis will immediately end all their active sessions."
+    ],
+    "disabledAndEndedAllActiveSessions": [
+      "已停用 {0}，其现有会话已失效。",
+      "Disabled {0} and ended all active sessions."
+    ],
+    "revokeThePendingInvitationFor": [
+      "确定撤回发给「{0}」的待激活邀请链接？",
+      "Revoke the pending invitation for “{0}”?"
+    ],
+    "revokedTheInvitationFor": [
+      "已撤回 {0} 的邀请链接。",
+      "Revoked the invitation for {0}."
+    ],
+    "onlyAddressesCanBeInvited": [
+      "仅可邀请 @{0} 企业域内的邮箱",
+      "Only @{0} addresses can be invited"
+    ],
+    "expiryTime": [
+      "有效至 {0}",
+      "Expires {0}"
+    ],
+    "selectYourWorkAccountInYour": [
+      "请在邮箱里选择自己的企业账号，发送给 {0}。",
+      "Select your work account in your email app and send the invitation to {0}."
+    ],
+    "ifTheDraftDidnTOpen": [
+      "如果草稿没有打开，可以再次打开，或复制邮件正文到网页版邮箱。",
+      "If the draft didn’t open, reopen it or copy the message into webmail."
+    ],
+    "clipboardAccessBlockedCopyTheLink": [
+      "浏览器未允许自动剪贴板写入，请直接手动复制上方链接。",
+      "Clipboard access blocked. Copy the link above manually."
+    ],
+    "invitationLinkCopied": [
+      "已复制邀请链接。",
+      "Invitation link copied."
+    ],
+    "emailBodyCopiedPasteItInto": [
+      "已复制邮件正文，可粘贴到企业邮箱发送。",
+      "Email body copied. Paste it into your work email."
+    ],
+    "monthYear": [
+      "{0} 年 {1} 月",
+      "{1} {0}"
+    ],
+    "deliveryCouldNotBeConfirmedTry": [
+      "无法确认是否已发送，请重试。",
+      "Delivery could not be confirmed. Try again."
+    ],
+    "retrySendingToOdoo": [
+      "重试发送到 Odoo",
+      "Retry sending to Odoo"
+    ],
+    "draft": [
+      "草稿 #{0}",
+      "Draft #{0}"
+    ],
+    "sendingToOdoo": [
+      "正在发送到 Odoo…",
+      "Sending to Odoo…"
+    ],
+    "loadingOdooStatus": [
+      "正在读取 Odoo 状态…",
+      "Loading Odoo status…"
+    ],
+    "uncertain": [
+      "不确定",
+      "Uncertain"
+    ],
+    "unableToLoadOdooStatus": [
+      "无法读取 Odoo 状态。",
+      "Unable to load Odoo status."
+    ],
+    "currentMonthLabel": [
+      "本月（{0}）",
+      "This month ({0})"
+    ],
+    "stillProcessing": [
+      "还有 {0} 张正在识别",
+      "Still processing: {0}"
+    ],
+    "viewInTheReviewedLedger": [
+      "在已复核台账中查看 {0}",
+      "View {0} in the reviewed ledger"
+    ],
+    "invoiceCount": [
+      "{0} 张",
+      "{0} invoice{0:s}"
+    ],
+    "noReviewedInvoicesForThisMonth": [
+      "这个月没有已复核的发票。",
+      "No reviewed invoices for this month."
+    ],
+    "reviewedAmount": [
+      "已复核金额 · {0}",
+      "Reviewed amount · {0}"
+    ],
+    "trendTitle": [
+      "{0}，{1} 张",
+      "{0}, {1} invoice{1:s}"
+    ],
+    "trendLabel": [
+      "{0} {1}，{2} 张",
+      "{0} {1}, {2} invoice{2:s}"
+    ],
+    "otherCurrencies": [
+      "其他币种 · {0}",
+      "Other currencies · {0}"
+    ],
+    "viewSource": [
+      "查看来源 →",
+      "View source →"
+    ],
+    "overviewTemporarilyUnavailable": [
+      "概览暂时无法载入。",
+      "Overview temporarily unavailable."
+    ],
+    "loading": [
+      "正在读取…",
+      "Loading…"
+    ],
+    "enabledStatus": [
+      "已启用",
+      "Enabled"
+    ],
+    "testRule": [
+      "试跑",
+      "Test rule"
+    ],
+    "thisRuleAloneMatchesDocument": [
+      "单独匹配 {0} 份{1}",
+      "This rule alone matches {0} document{0:s}{1}"
+    ],
+    "showingTheLatest100": [
+      "，展示最近 100 份",
+      ", showing the latest 100"
+    ],
+    "currentCategoryTags": [
+      "{0} · {1} · {2} · 当前类别 {3} · 标签 {4}",
+      "{0} · {1} · {2} · Current category: {3} · Tags: {4}"
+    ],
+    "working": [
+      "处理中…",
+      "Working…"
+    ],
+    "itemContains": [
+      "{0} {1} · 项目包含「{2}」",
+      "{0} {1} · Item contains “{2}”"
+    ],
+    "suggestedCategoryTags": [
+      "建议类别 {0} · 标签 {1}",
+      "Suggested category: {0} · Tags: {1}"
+    ],
+    "ruleEachTestChecksOnlyThat": [
+      "共 {0} 条。试跑仅检查本条规则的条件，启停和试跑都不会改写已有单据。",
+      "{0} rule{0:s}. Each test checks only that rule. Testing or toggling rules leaves existing documents unchanged."
+    ],
+    "noRulesYetSaveOneWhen": [
+      "暂无规则。单票复核时勾选记住分类规则即可添加。",
+      "No rules yet. Save one when reviewing an individual document."
+    ],
+    "selectAll": [
+      "全选",
+      "Select all"
+    ],
+    "keepExisting": [
+      "不更改",
+      "Keep existing"
+    ],
+    "commaSeparated": [
+      "逗号分隔",
+      "Comma-separated"
+    ],
+    "leaveBlankToKeepExisting": [
+      "留空不更改",
+      "Leave blank to keep existing"
+    ],
+    "applyToSelectedDocuments": [
+      "应用到所选单据",
+      "Apply to selected documents"
+    ],
+    "suggestionsAreUnsavedConfirmEachDocument": [
+      "{0}建议尚未保存。更改归属或存在归属冲突时，需逐份勾选确认。",
+      "{0}Suggestions are unsaved. Confirm each document individually when changing companies or resolving assignment conflicts."
+    ],
+    "showingOnlyTheFirst500Documents": [
+      "仅展示前 500 份，请用筛选缩小范围。",
+      "Showing only the first 500 documents. Narrow the results with filters. "
+    ],
+    "confirmCompany": [
+      "确认归属公司",
+      "Confirm company"
+    ],
+    "current": [
+      "当前 · {0}",
+      "Current · {0}"
+    ],
+    "ofSelected": [
+      "已选 {0} / {1} 份",
+      "{0} of {1} selected"
+    ],
+    "confirmReviewOfSelectedDocumentOnly": [
+      "确认复核所选 {0} 份单据？仅通过校验的单据会入账。",
+      "Confirm review of {0} selected document{0:s}? Only valid documents will enter the ledger."
+    ],
+    "batchReport": [
+      "{0} {1} 份，跳过 {2} 份。",
+      "{0}: {1}. Skipped: {2}."
+    ],
+    "draftsSaved": [
+      "已保存草稿",
+      "Drafts saved"
+    ],
+    "onlineServices": [
+      "在线平台",
+      "Online services"
+    ],
+    "alibabaCloud": [
+      "阿里云",
+      "Alibaba Cloud"
+    ],
+    "viewInvoices": [
+      "查看发票",
+      "View invoices"
+    ],
+    "selectIssuedInvoicesFromTheBilling": [
+      "从费用与成本控制台勾选已开发票。",
+      "Select issued invoices from the Billing and Cost Management console."
+    ],
+    "viewMailbox": [
+      "查看邮箱",
+      "View mailbox"
+    ],
+    "fetchInvoiceAttachmentsFromYourFinance": [
+      "定时收取财务邮箱里的发票附件，也可以立即收取。",
+      "Fetch invoice attachments from your finance mailbox on a schedule or on demand."
+    ],
+    "filesAndDevices": [
+      "文件与设备",
+      "Files and devices"
+    ],
+    "viewFolder": [
+      "查看目录",
+      "View folder"
+    ],
+    "selectPdfZipXmlOrOfd": [
+      "从固定目录勾选电子发票 PDF、ZIP、XML 或 OFD。",
+      "Select PDF, ZIP, XML or OFD invoices from a designated folder."
+    ],
+    "localFiles": [
+      "本地文件",
+      "Local files"
+    ],
+    "selectMultiplePdfsImagesXmlOr": [
+      "一次可选多个 PDF、图片、XML 或 OFD。",
+      "Select multiple PDFs, images, XML or OFD files at once."
+    ],
+    "phoneCamera": [
+      "手机拍摄",
+      "Phone camera"
+    ],
+    "takePhotosInBilldeskAndSync": [
+      "用青账 App 拍摄并同步到收件箱。",
+      "Take photos in Billdesk and sync them to the inbox."
+    ],
+    "switchLanguageWarning": [
+      "切换语言会刷新页面，尚未保存的输入将丢失。继续切换吗？",
+      "Switching languages reloads the page. Unsaved changes will be lost. Continue?"
+    ],
+    "uncategorized": [
+      "未分类",
+      "Uncategorized"
+    ],
+    "classifiedBy": [
+      "依据「{0}」归类为{1}。",
+      "Classified as {1} based on “{0}”."
+    ],
+    "suggestedBy": [
+      "依据「{0}」建议为{1}",
+      "Suggested category based on “{0}”: {1}"
+    ],
+    "suggestedByRule": [
+      "已按公司分类规则建议为{0}",
+      "Company rule suggests {0}"
+    ],
+    "buyerAndSellerMatch": [
+      "购买方和销售方都指向公司「{0}」，购销方向冲突，需要人工确认。",
+      "Both buyer and seller match “{0}”. Confirm the direction manually."
+    ],
+    "buyerIdMatch": [
+      "购买方纳税人识别号与公司「{0}」一致，方向为采购。",
+      "Buyer tax ID matches “{0}”. This is a purchase."
+    ],
+    "sellerIdMatch": [
+      "销售方纳税人识别号与公司「{0}」一致，方向为销售。",
+      "Seller tax ID matches “{0}”. This is a sale."
+    ],
+    "buyerNameMatch": [
+      "购买方名称与公司「{0}」完全一致，且没有相反的税号证据，方向为采购。",
+      "Buyer name matches “{0}” with no conflicting tax ID. This is a purchase."
+    ],
+    "sellerNameMatch": [
+      "销售方名称与公司「{0}」完全一致，且没有相反的税号证据，方向为销售。",
+      "Seller name matches “{0}” with no conflicting tax ID. This is a sale."
+    ],
+    "oppositePartyMismatch": [
+      "另一侧名称虽与公司{0}一致，但税号矛盾，已忽略。",
+      "The other party matches {0} by name but has a conflicting tax ID. Match ignored."
+    ],
+    "taxIdMismatch": [
+      "名称与公司{0}一致，但单据税号与公司税号矛盾，只列为候选，未自动归属。",
+      "Name matches {0} but tax IDs conflict. Confirm the company manually."
+    ],
+    "keptSavedCompany": [
+      "沿用已保存公司「{0}」。",
+      "Kept saved company “{0}”."
+    ],
+    "keptSavedCompanyOverMatch": [
+      "保留已保存公司「{0}」，识别到的「{1}」不会自动改派。",
+      "Kept saved company “{0}”. The detected company “{1}” was not applied automatically."
+    ]
+  },
+  "origins": {
+    "网页导入": "Web upload",
+    "手机采集": "Phone capture",
+    "阿里云发票": "Alibaba Cloud invoice",
+    "阿里云开票记录": "Alibaba Cloud invoice record",
+    "收票目录": "Intake folder",
+    "邮箱收票": "Email intake",
+    "阿里云": "Alibaba Cloud"
+  },
+  "invoiceTypes": {
+    "普通发票": "Standard invoice",
+    "专用发票": "Special VAT invoice",
+    "数电发票": "Fully digital invoice",
+    "商业发票": "Commercial invoice",
+    "形式发票": "Pro forma invoice",
+    "报价单": "Quote",
+    "红字发票": "Red-letter invoice",
+    "贷项通知单": "Credit note",
+    "Peppol 发票": "Peppol invoice",
+    "Peppol 贷项通知单": "Peppol credit note"
+  },
+  "aliyunRecord": "阿里云开票记录"
+}

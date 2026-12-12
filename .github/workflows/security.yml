@@ -1,0 +1,27 @@
+name: Public source security
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install Gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Check all tracked files against the public manifest
+        run: python3 -I scripts/public_source.py --tracked
+      - name: Test the publication checks
+        run: python3 -B -m unittest discover -s tests -p 'test_public*.py'
+      - name: Verify a clean source export
+        run: python3 -I scripts/public_source.py --output "$RUNNER_TEMP/source.zip"

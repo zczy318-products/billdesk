@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ef">
+    <title data-en="Connect to workspace · Billdesk">连接工作台 · 青账</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f6f5ef; color: #20241e; font: 1rem/1.65 system-ui, sans-serif; }
+      main { max-width: 30rem; margin: 0 auto; padding: 2.5rem 1.5rem; }
+      header { padding-bottom: .65rem; border-bottom: 2px solid; font-weight: 750; }
+      h1 { font-size: 2rem; line-height: 1.2; margin: 1.5rem 0 .65rem; }
+      p { margin: .6rem 0 1rem; }
+      button, .action { display: block; width: 100%; margin: .65rem 0; padding: .7rem;
+        background: #252e27; color: white; border: 1px solid #252e27;
+        border-radius: 3px; font: inherit; font-weight: 650; text-align: center; text-decoration: none; }
+      .secondary { background: white; color: #252e27; }
+      textarea { width: 100%; padding: .65rem; resize: none; font: inherit; }
+      header { display: flex; align-items: center; justify-content: space-between; }
+      select { font: inherit; padding: .35rem; }
+      #status { color: #394e3f; }
+      [hidden] { display: none !important; }
+    </style>
+    <script defer src="/pairing.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span data-en="Billdesk">青账</span>
+        <select id="language" aria-label="语言">
+          <option value="zh-CN" lang="zh-CN">简体中文</option>
+          <option value="en" lang="en">English</option>
+        </select>
+      </header>
+      <h1 data-en="Connect to workspace">连接工作台</h1>
+      <p id="guide" data-en="In Billdesk, tap Connect to workspace → Scan to pair. Scan the QR code under Pair phone on your computer.">在青账 App 里点「连接工作台 → 扫码配对」，对准电脑上「连接手机」里的二维码。</p>
+      <div id="handoff" hidden>
+        <button type="button" id="copy" data-en="Copy pairing link">复制配对链接</button>
+        <a data-en="Open Billdesk" class="action secondary" href="com.billdesk.qingzhang://pair">打开青账 App</a>
+        <p id="status" role="status"></p>
+        <label id="manual" hidden><span data-en="Press and hold to select and copy the entire link">长按全选并复制这个链接</span><textarea id="link" rows="3" readonly spellcheck="false"></textarea></label>
+        <p data-en="On older versions, open Billdesk from your home screen. Under Connect to workspace, paste the link into Workspace address and tap Connect.">旧版 App 请从主屏幕打开，在「连接工作台」的「工作台地址」栏粘贴链接，点「连接」即可。</p>
+      </div>
+      <p data-en="Install Billdesk on your phone before pairing. The QR code is valid for five minutes and one device only.">配对需要手机已安装青账 App。二维码五分钟有效，仅供一台设备使用。</p>
+      <template id="messages">
+        <span data-key="invite" data-en="Copy the pairing link, open Billdesk, tap Paste pairing link and confirm the computer’s address.">先复制配对链接，再打开青账 App，点「粘贴配对链接」并确认电脑地址。</span>
+        <span data-key="copied" data-en="Copied. Open Billdesk to continue.">已复制，现在可以打开青账 App。</span>
+        <span data-key="manual" data-en="Copy the link below manually, then open Billdesk.">请手动复制下方链接，再打开青账 App。</span>
+      </template>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+name: billdesk_mobile
+description: Offline invoice capture, review, and spreadsheet export.
+publish_to: none
+version: 0.5.0+11
+environment:
+  sdk: ^3.12.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  paddle_ocr_flutter: 0.0.3
+  image_picker: ^1.2.1
+  file_selector: ^1.0.4
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  sqflite: ^2.4.2
+  http: ^1.6.0
+  crypto: ^3.0.6
+  excel: ^4.0.6
+  share_plus: ^12.0.1
+  pdfx: ^2.9.2
+  mobile_scanner: ^7.5.0
+  app_links: ^7.2.2
+  cryptography: ^2.9.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/i18n/
+    - assets/samples/
+    - assets/brand/ledger-mark.png
+    - assets/fonts/OFL.txt
+    - assets/licenses/Apache-2.0.txt
+  fonts:
+    - family: Barlow Condensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-ExtraBold.ttf
+          weight: 800
