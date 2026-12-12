@@ -1,8 +1,21 @@
 # Billdesk
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 Billdesk is a local-first invoice workbench. Use the Flutter desktop app to import, classify, review, link and export invoices and receipts. The workspace service stores originals, extracted fields and review history in SQLite on the computer running the service. A phone can pair with it to capture receipts for the same ledger.
+
+![Billdesk overview with monthly totals by company and expense category and a six-month trend](docs/screenshots/overview-en.png)
+
+*The desktop app supports English and Simplified Chinese. All screenshots use fictional data.*
+
+<details>
+<summary>View the inbox and invoice review screens</summary>
+
+![Two imported documents awaiting review in the inbox](docs/screenshots/inbox-en.png)
+
+![An original invoice beside the fields extracted for review](docs/screenshots/review-en.png)
+
+</details>
 
 Start with the [Chinese desktop quickstart](docs/quickstart.zh-CN.md). Use fictional documents for a first run. To run from source, see [service setup](#start-the-shared-service-from-source). For a shared ledger, see [office network setup](#open-the-workspace-on-the-office-network).
 

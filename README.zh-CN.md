@@ -1,8 +1,21 @@
 # 青账（Billdesk）
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 青账是一款以本地存储为主的发票工作台。你可以在 Flutter 桌面端导入发票和收据，分类、复核、关联原件，再导出台账。账本服务把原件、识别字段和复核记录保存在运行服务的电脑上，使用 SQLite 存储。手机配对后，拍下的票据可以直接进入同一本账。
+
+![青账工作台按公司和费用类别汇总本月金额，并展示近六个月的趋势](docs/screenshots/overview-zh-CN.png)
+
+*桌面端支持简体中文和英文。截图均使用虚构数据。*
+
+<details>
+<summary>查看收件箱和发票复核界面</summary>
+
+![收件箱中有两张刚导入的单据等待复核](docs/screenshots/inbox-zh-CN.png)
+
+![左侧显示发票原件，右侧可核对识别出的字段](docs/screenshots/review-zh-CN.png)
+
+</details>
 
 **社区源码预览版 [v0.5.0](CHANGELOG.md)** 对应[构建号 11](mobile/pubspec.yaml)，采用 [Apache 2.0 许可证](LICENSE)。本版仅提供源码。首次试用建议使用项目自带的虚构票据。
 

@@ -6,7 +6,14 @@ CHANGELOG.md
 CONTRIBUTING.md
 LICENSE
 PRIVACY.md
+README.ar.md
+README.de.md
+README.es.md
+README.fr.md
+README.ja.md
+README.ko.md
 README.md
+README.pt-BR.md
 README.zh-CN.md
 SECURITY.md
 THIRD_PARTY_NOTICES.md
@@ -22,6 +29,12 @@ dashboard.py
 docs/macos-distribution.md
 docs/quickstart.zh-CN.md
 docs/release-checklist.md
+docs/screenshots/inbox-en.png
+docs/screenshots/inbox-zh-CN.png
+docs/screenshots/overview-en.png
+docs/screenshots/overview-zh-CN.png
+docs/screenshots/review-en.png
+docs/screenshots/review-zh-CN.png
 docs/source-publication.md
 document_links.py
 intake_formats.py
