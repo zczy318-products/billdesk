@@ -21,6 +21,8 @@ from reportlab.pdfgen import canvas
 
 import app as service
 import mail_intake
+import mail_links
+from test_ofd_intake import tagged_ofd
 from test_classification_api import A, SELLER, einvoice, tiny_image
 import test_client_maintenance
 from test_pre_erp import PLAIN_INVOICE, Immediate, text_pdf
@@ -445,6 +447,68 @@ class MailIntakeTest(unittest.TestCase):
         self.assertFalse(mail_intake.may_carry_attachment("multipart/related"))
         self.assertFalse(mail_intake.may_carry_attachment(""))
 
+    def test_link_settings_are_opt_in_scoped_and_survive_legacy_updates(self):
+        old = self.configure()
+        self.assertEqual(old['link_hosts'], '')
+        saved = self.configure(link_hosts='Billing.EXAMPLE.com, billing.example.com; cdn.example.com',
+                               link_senders='Bills@vendor.example')
+        self.assertEqual(saved['link_hosts'], 'billing.example.com, cdn.example.com')
+        self.assertEqual(saved['link_senders'], 'bills@vendor.example')
+        self.assertEqual(self.configure(enabled=False)['link_hosts'], saved['link_hosts'])
+        self.assertEqual(self.add_box('second')['link_hosts'], '')
+        self.assertNotIn('link_hosts', self.web.get('/api/mail/status').text)
+        for key, value in [('link_hosts', '*.example.com'), ('link_hosts', '127.0.0.1'),
+                           ('link_hosts', 'https://billing.example.com'), ('link_senders', 'vendor.example')]:
+            rejected = self.web.put('/api/mail/settings', json={**saved, key: value})
+            self.assertEqual(rejected.status_code, 400)
+        self.assertEqual(self.configure(link_hosts='', link_senders='')['link_hosts'], '')
+
+    def test_invoice_links_use_real_recognition_dedup_and_safe_names(self):
+        self.enterContext(patch.object(service.mail, 'check', service.mail_invoice_reason))
+        self.configure(link_hosts='bills.example.com', link_senders='billing@vendor.example')
+        xml = einvoice(self.next_number())
+        replies = [xml, xml, tagged_ofd(), text_pdf(PLAIN_INVOICE.splitlines()), b'<note>hello</note>']
+        request = self.enterContext(patch.object(mail_links, 'request', side_effect=[('', d, False) for d in replies]))
+        for index in range(len(replies)):
+            msg = EmailMessage()
+            msg['From'] = 'Team <billing@vendor.example>'
+            msg['Subject'] = 'Invoice https://bills.example.com/view?key=private-value'
+            url = f'https://bills.example.com/download/{index}?signature=private-value'
+            html = f'<a href="{url}">Download</a><img src="https://bills.example.com/pixel">'
+            if index == 1:
+                msg.set_content(html, subtype='html')
+            else:
+                msg.set_content(url, cte='quoted-printable')
+                if index == 2:
+                    msg.add_alternative(html, subtype='html')
+            self.box.add(msg.as_bytes())
+        result = self.sync()
+        self.assertEqual((result['imported'], result['duplicate'], result['skipped']), (3, 1, 1), self.log())
+        self.assertEqual(request.call_count, 5)
+        self.assertEqual(self.sync()['messages'], 0)
+        docs = self.web.get('/api/docs').json()
+        self.assertEqual({row['name'].split('.')[-1] for row in docs}, {'xml', 'ofd', 'pdf'})
+        self.assertNotIn('private-value', str(self.log()) + str(docs))
+        self.assertEqual(self.log()[-1]['doc'], self.log()[-2]['doc'])
+
+    def test_link_filters_and_failure_are_visible_without_echoing_tokens(self):
+        self.configure(link_hosts='bills.example.com', link_senders='billing@vendor.example')
+        request = self.enterContext(patch.object(mail_links, 'request', side_effect=OSError('private-value')))
+        for sender, host, attachment in [('unlisted', 'bills', False), ('billing', 'news', False),
+                                         ('billing', 'bills', True), ('billing', 'bills', False)]:
+            msg = EmailMessage()
+            msg['From'] = f'{sender}@vendor.example'
+            msg.set_content(f'https://{host}.example.com/invoice?signature=private-value')
+            if attachment:
+                msg.add_attachment(einvoice(self.next_number()), maintype='application', subtype='xml', filename='bill.xml')
+            self.box.add(msg.as_bytes())
+        self.assertTrue(service.mail.poll_once())
+        self.assertEqual(request.call_count, 1)
+        log = self.log()
+        self.assertEqual([row['result'] for row in log], ['failed', 'imported', 'skipped', 'skipped'])
+        self.assertNotIn('private-value', str(log))
+        self.assertTrue(log[0]['reason'])
+
     def test_only_attachments_recognized_as_invoices_are_imported(self):
         self.enterContext(patch.object(service.mail, "check", service.mail_invoice_reason))
         buffer = io.BytesIO()
@@ -573,6 +637,204 @@ class MailIntakeTest(unittest.TestCase):
             self.assertIs(service.mail._thread, thread)
         self.assertFalse(thread.is_alive())
         self.assertIsNone(service.mail._thread)
+
+    def add_box(self, username, **changes):
+        data = dict(host='imap.example.test', username=username, password=PASSWORD, enabled=True, name=username)
+        response = self.web.post('/api/mail/accounts', json={**data, **changes})
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def test_upgrade_keeps_single_mailbox_credentials_logs_and_position(self):
+        with service.db() as c:
+            c.execute('DROP TABLE mail_settings')
+            c.execute('DROP TABLE mail_status')
+            c.execute('''CREATE TABLE mail_settings (id INTEGER PRIMARY KEY CHECK (id=1), host TEXT, port INTEGER,
+                         username TEXT, folder TEXT, enabled INTEGER, interval_minutes INTEGER, lookback_days INTEGER,
+                         updated TEXT)''')
+            c.execute('''CREATE TABLE mail_status (id INTEGER PRIMARY KEY CHECK (id=1), last_attempt REAL,
+                         last_attempt_at TEXT, last_sync TEXT, last_error TEXT, last_result TEXT, source TEXT)''')
+            c.execute("INSERT INTO mail_settings VALUES(1,'imap.example.test',993,'first','INBOX',1,15,45,'old')")
+            c.execute("INSERT INTO mail_status VALUES(1,1,'old','previous','','{}','manual')")
+            c.execute("INSERT INTO mail_cursor VALUES ('first@imap.example.test:993','inbox',7,130)")
+            c.execute("INSERT INTO mail_log(created,result,filename) VALUES('old','skipped','historical.pdf')")
+            mail_intake.ensure_schema(c)
+            mail_intake.ensure_schema(c)
+        (self.data / mail_intake.SECRET_FILE).write_text(PASSWORD)
+        response = self.web.get('/api/mail/accounts')
+        self.assertEqual(response.status_code, 200, response.text)
+        first, = response.json()['accounts']
+        self.assertEqual((first['id'], first['interval_minutes'], first['lookback_days']), (1, 15, 45))
+        self.assertTrue(first['has_password'])
+        self.assertNotIn(PASSWORD, response.text)
+        self.add_box('second')
+        status = self.web.get('/api/mail/status').json()['accounts'][0]
+        self.assertEqual(status['last_sync'], 'previous')
+        self.assertEqual(status['log'][0]['filename'], 'historical.pdf')
+        self.sync()
+        self.assertEqual(self.box.searches(), [('UID', '131:*')])
+
+    def test_multiple_mailboxes_share_docs_but_keep_sources_and_separate_cursors(self):
+        first = self.add_box('sales')
+        second = self.add_box('ops', enabled=False)
+        self.box.add(message('Bill', ('shared.xml', einvoice(self.next_number()), 'application', 'xml')))
+        result = self.web.post('/api/mail/sync-all').raise_for_status().json()
+        self.assertEqual((result['imported'], result['duplicate'], result['failed_accounts']), (1, 1, 0))
+        self.assertEqual(len(self.web.get('/api/docs').json()), 1)
+        status = self.web.get('/api/mail/status').json()
+        self.assertEqual({row['mailbox'] for row in status['log']}, {'sales', 'ops'})
+        self.assertEqual(len({row['doc'] for row in status['log']}), 1)
+        for account in status['accounts']:
+            self.assertEqual([row['account_id'] for row in account['log']], [account['id']])
+        self.assertEqual(self.web.post('/api/mail/sync-all').json()['messages'], 0)
+        self.web.delete(f"/api/mail/accounts/{first['id']}").raise_for_status()
+        self.assertEqual(len(self.web.get('/api/docs').json()), 1)
+        self.assertEqual({row['mailbox'] for row in self.log()}, {'sales', 'ops'})
+        self.assertFalse((self.data / mail_intake.SECRET_FILE).exists())
+        self.assertEqual(self.web.get('/api/mail/settings').json()['id'], second['id'])
+        self.assertEqual(self.web.post('/api/mail/sync?account_id=1').status_code, 404)
+        self.assertGreater(self.add_box('new')['id'], second['id'])
+
+    def test_mailbox_credentials_permissions_and_duplicate_identity(self):
+        account = self.add_box('finance')
+        path = f"/api/mail/accounts/{account['id']}"
+        member = self.member_client()
+        for method, url in [('GET', '/api/mail/accounts'), ('POST', '/api/mail/accounts'),
+                            ('PUT', path), ('DELETE', path)]:
+            self.assertEqual(member.request(method, url, json=account).status_code, 403)
+        self.assertEqual(self.web.post('/api/mail/test?account_id=0', json=account).status_code, 400)
+        self.assertEqual(self.web.post('/api/mail/accounts', json={**account, 'username': 'FINANCE',
+                                                                 'password': PASSWORD}).status_code, 409)
+        self.assertEqual(self.web.put(path, json={**account, 'port': 994}).status_code, 400)
+        self.assertEqual(self.web.post('/api/mail/test?account_id=1', json={**account, 'port': 994}).status_code, 400)
+        self.assertEqual(self.web.put(path, json={**account, 'enabled': False}).status_code, 200)
+        self.assertFalse(service.mail.poll_once())
+        other = self.add_box('ops', password='invalid-password')
+        self.assertEqual(self.web.post('/api/mail/test?account_id=2', json=other).status_code, 502)
+        self.assertEqual(self.web.post('/api/mail/test?account_id=1', json=account).status_code, 200)
+        self.assertNotIn('invalid-password', self.web.get('/api/mail/accounts').text)
+        self.web.delete('/api/mail/accounts/2').raise_for_status()
+        self.assertEqual(list(self.data.glob('*.secret')), [self.data / mail_intake.SECRET_FILE])
+
+    def test_failed_mailbox_does_not_block_sync_or_independent_intervals(self):
+        bad = self.add_box('broken', password='expired')
+        self.add_box('valid', interval_minutes=45)
+        self.assertTrue(service.mail.poll_once())
+        self.assertFalse(service.mail.poll_once())
+        state = self.web.get('/api/mail/status').json()
+        self.assertTrue(state['accounts'][0]['last_error'])
+        self.assertTrue(state['accounts'][1]['last_sync'])
+        self.assertTrue(state['last_error'])
+        result = self.web.post('/api/mail/sync-all').raise_for_status().json()
+        self.assertEqual(result['failed_accounts'], 1)
+        self.assertEqual(len(result['results']), 2)
+        with service.db() as c:
+            c.execute('UPDATE mail_status SET last_attempt=last_attempt-610')
+        self.assertTrue(service.mail.poll_once())
+        self.assertEqual(len(self.box.connections), 5)
+        self.assertEqual(self.box.commands[-2], ('LOGIN', bad['username']))
+
+    def test_sync_guards_only_its_own_account_and_blocks_restore(self):
+        first = self.add_box('slow')
+        self.add_box('other', host='other.example.test')
+        other = FakeMailbox()
+        def connect(host, port, timeout):
+            return (other if host == 'other.example.test' else self.box)(host, port, timeout)
+        self.enterContext(patch.object(service.mail, 'connect', connect))
+        entered, release = threading.Event(), threading.Event()
+        self.box.search_gate = entered, release
+        task = threading.Thread(target=lambda: self.web.post('/api/mail/sync?account_id=1'))
+        task.start()
+        try:
+            self.assertTrue(entered.wait(5))
+            self.assertTrue(service.mail._lock.locked())
+            self.assertEqual(self.web.delete('/api/mail/accounts/1').status_code, 409)
+            self.assertEqual(self.web.put('/api/mail/accounts/1', json=first).status_code, 409)
+            self.assertEqual(self.web.post('/api/mail/sync?account_id=2').status_code, 200)
+            self.assertTrue(service.mail._lock.locked())
+        finally:
+            release.set()
+            task.join(5)
+        self.assertFalse(service.mail._lock.locked())
+
+    def test_migrated_history_keeps_its_source_after_rename_and_removal(self):
+        self.configure()
+        with service.db() as c:
+            c.execute("INSERT INTO mail_log(created,result) VALUES ('old','imported')")
+            mail_intake.ensure_schema(c)
+        self.configure(username='changed@example.test')
+        self.web.delete('/api/mail/accounts/1').raise_for_status()
+        self.assertEqual(self.log()[0]['mailbox'], 'fapiao@ledger.example.test')
+
+    def test_mailbox_log_opens_the_visible_invoice_for_an_attached_original(self):
+        self.add_box('accounts')
+        with service.db() as c:
+            c.execute("INSERT INTO docs(id,status,fields) VALUES (8,'review','{}')")
+            c.execute("INSERT INTO docs(id,status,fields,detail) VALUES (9,'linked','{}','linked:8')")
+            c.execute("INSERT INTO mail_log(created,result,doc) VALUES ('old','duplicate',9)")
+        status = self.web.get('/api/mail/status').json()
+        self.assertEqual(status['accounts'][0]['log'][0]['doc'], 8)
+        self.assertEqual(status['log'][0]['doc'], 8)
+
+    def test_inbox_is_case_insensitive_but_distinct_folders_can_be_added(self):
+        account = self.add_box('account')
+        response = self.web.post('/api/mail/accounts', json={**account, 'folder': 'inbox', 'password': PASSWORD})
+        self.assertEqual(response.status_code, 409)
+        self.assertNotEqual(self.add_box('account', folder='Archive')['id'], account['id'])
+
+    def test_matching_originals_from_two_mailboxes_open_one_invoice(self):
+        self.add_box('first')
+        self.add_box('second')
+        data = einvoice(self.next_number())
+        self.box.add(message('XML', ('original.xml', data, 'application', 'xml')))
+        self.sync()
+        primary = self.log()[0]['doc']
+        other = FakeMailbox()
+        other.add(message('PDF', ('original.pdf', pdf('copy'), 'application', 'pdf')))
+        recognized = service.read_document(data, 'application/xml', lambda _: None)
+        with patch.object(service.mail, 'connect', other), patch.object(service, 'read_document', return_value=recognized):
+            self.web.post('/api/mail/sync?account_id=2').raise_for_status()
+        self.assertEqual([r['doc'] for r in self.log()], [primary, primary])
+        self.assertEqual(len(self.web.get('/api/docs').json()), 1)
+        detail = self.web.get(f'/api/docs/{primary}/detail').json()
+        self.assertEqual([file['name'] for file in detail['attachments']], ['original.pdf'])
+
+    def test_busy_mailbox_does_not_evict_another_mailbox_from_its_own_history(self):
+        self.add_box('quiet')
+        self.add_box('busy')
+        with service.db() as c:
+            for index in range(mail_intake.STATUS_LOG + 1):
+                account = 2 if index else 1
+                log = c.execute("INSERT INTO mail_log(created,result) VALUES('old','skipped')")
+                c.execute('INSERT INTO mail_sources VALUES(?,?,?)', (log.lastrowid, account, str(account)))
+        body = self.web.get('/api/mail/status').json()
+        self.assertEqual({r['account_id'] for r in body['log']}, {2})
+        self.assertEqual([len(a['log']) for a in body['accounts']], [1, mail_intake.STATUS_LOG])
+
+    def test_two_mailboxes_with_conflicting_xml_totals_require_review(self):
+        self.add_box('first')
+        self.add_box('second', host='other.example.test')
+        other = FakeMailbox()
+        data = einvoice(self.next_number())
+        self.box.add(message('First', ('first.xml', data, 'application', 'xml')))
+        other.add(message('Second', ('second.xml', data.replace(b'106.00', b'109.00'), 'application', 'xml')))
+        self.sync()
+        with patch.object(service.mail, 'connect', other):
+            self.web.post('/api/mail/sync?account_id=2').raise_for_status()
+        with service.db() as c:
+            rows = c.execute('SELECT status,mismatch FROM docs ORDER BY id').fetchall()
+        self.assertEqual([tuple(r) for r in rows], [('review', 1), ('mismatch', 1)])
+
+    def test_mailbox_errors_and_history_respect_request_language(self):
+        self.add_box('first')
+        self.add_box('second', password='expired')
+        self.box.add(message('Plain'))
+        headers = {'Accept-Language': 'en'}
+        batch = self.web.post('/api/mail/sync-all', headers=headers).json()
+        state = self.web.get('/api/mail/status', headers=headers).json()
+        self.assertIn('Incorrect mailbox', batch['results'][1]['error'])
+        self.assertEqual(batch['results'][1]['error'], state['accounts'][1]['last_error'])
+        self.assertEqual(state['log'][0]['reason'], 'No attachments')
+        self.assertNotEqual(self.log()[0]['reason'], state['log'][0]['reason'])
 
     def test_mailbox_name_encoding(self):
         self.assertEqual(mail_intake.imap_utf7("~peter/mail/台北/日本語"), "~peter/mail/&U,BTFw-/&ZeVnLIqe-")

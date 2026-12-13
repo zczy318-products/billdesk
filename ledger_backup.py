@@ -22,9 +22,9 @@ API = '/api/admin/backups'
 ID = re.compile(r'(\d{8}T\d{12}Z)-(auto|manual|rollback)-[0-9a-f]{16}')
 STAMP = '%Y%m%dT%H%M%S%fZ'
 TABLES = ('clients', 'client_rules', 'docs', 'history', 'history_actors', 'attachments',
-          'aliyun_imports', 'invoice_periods', 'mail_cursor', 'mail_log',
+          'aliyun_imports', 'invoice_periods', 'mail_cursor', 'mail_log', 'mail_sources',
           'default_companies', 'document_links')
-LEGACY_OPTIONAL = ('default_companies', 'document_links')
+LEGACY_OPTIONAL = ('default_companies', 'document_links', 'mail_sources')
 CHUNK = 1024 * 1024
 BUSY = '账本正在写入或备份，请稍后重试。'
 INVALID = '备份校验失败或版本不兼容，未更改账本。'

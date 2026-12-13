@@ -1,13 +1,19 @@
 """Cloud model assistance for blank fields, against a fake OpenAI-compatible endpoint."""
+import base64
+import io
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from PIL import Image, PngImagePlugin
+from reportlab.pdfgen.canvas import Canvas
 
 import ai_assist
+import ai_vision
 import app as service
 import test_client_maintenance
 from test_pre_erp import Immediate
@@ -74,7 +80,9 @@ class AiAssistTest(unittest.TestCase):
         self.assertNotIn(KEY, json.dumps(saved))
         secret = self.data / ai_assist.SECRET_FILE
         self.assertEqual(secret.stat().st_mode & 0o777, 0o600)
-        self.assertEqual(self.web.get("/api/ai/status").json(), {"enabled": True, "label": "阿里云百炼 qwen-plus"})
+        status = self.web.get("/api/ai/status").json()
+        self.assertEqual(status.pop("vision")["model"], "qwen3-vl-plus")
+        self.assertEqual(status, {"enabled": True, "label": ai_assist.PROVIDERS["bailian"]["name"] + " qwen-plus"})
         kept = self.configure(api_key=None, model="qwen-max")
         self.assertTrue(kept["has_api_key"])
         self.assertEqual(json.loads(secret.read_text())["api_key"], KEY)
@@ -92,6 +100,129 @@ class AiAssistTest(unittest.TestCase):
         self.assertEqual(member.put("/api/ai/settings", json={"api_key": "x"}).status_code, 403)
         self.assertEqual(member.post("/api/ai/test").status_code, 403)
         self.assertTrue(member.get("/api/ai/status").json()["enabled"])
+
+    def vision_fixture(self, pdf=False):
+        stream = io.BytesIO()
+        if pdf:
+            canvas = Canvas(stream)
+            for page in (1, 2):
+                canvas.drawString(50, 500, f"Invoice page {page}")
+                canvas.showPage()
+            canvas.save()
+            kind = "application/pdf"
+        else:
+            meta = PngImagePlugin.PngInfo()
+            meta.add_text("Comment", "private metadata")
+            Image.new("RGBA", (40, 20), (200, 1, 1, 0)).save(stream, "PNG", pnginfo=meta)
+            kind = "image/png"
+        with patch.object(service, "read_document", return_value=(X_INVOICE, "OCR", 2 if pdf else 1,
+                                                                {"supplier": "Manual edit"})):
+            doc = service.store("private-file", kind, stream.getvalue())["id"]
+        record = self.web.get(f"/api/docs/{doc}/detail").json()
+        target = self.web.get("/api/ai/status").json()["vision"]["target"]
+        body = {"confirm_image": True, "target": target, "digest": record["digest"], "revision": record["revision"]}
+        return f"/api/docs/{doc}/ai-vision", body
+
+    def test_vision_settings_migration_and_custom_model(self):
+        with sqlite3.connect(":memory:") as conn:
+            conn.execute("CREATE TABLE ai_settings(provider TEXT)")
+            conn.executemany("INSERT INTO ai_settings VALUES (?)", [("bailian",), ("custom",)])
+            ai_assist.ensure_schema(conn)
+            ai_assist.ensure_schema(conn)
+            self.assertEqual(conn.execute("SELECT vision_model FROM ai_settings").fetchall(), [("qwen3-vl-plus",), ("",)])
+        saved = self.configure(provider="custom", model="text", base_url="https://mock.example.test/v1")
+        self.assertEqual(saved["vision_model"], "")
+        self.assertNotIn("vision", self.web.get("/api/ai/status").json())
+        saved = self.configure(vision_model="vision-v2")
+        self.assertEqual(self.configure(model="text-v2")["vision_model"], saved["vision_model"])
+        self.assertEqual(self.web.put("/api/ai/settings", json={"vision_model": "bad model"}).status_code, 400)
+
+    def test_vision_requires_explicit_confirmation_same_revision_target_and_enabled_service(self):
+        self.configure()
+        path, body = self.vision_fixture()
+        anon = TestClient(service.app, base_url="http://127.0.0.1")
+        self.addCleanup(anon.close)
+        self.assertEqual(anon.post(path, json=body).status_code, 401)
+        for override in ({"confirm_image": False}, {"confirm_image": "true"}, {"confirm_image": 1},
+                         {"digest": "wrong"}, {"target": "other"}, {"revision": -1}, {"url": "http://other"}):
+            self.assertIn(self.web.post(path, json={**body, **override}).status_code, (400, 409, 422))
+        self.assertEqual(self.web.post(path, json={}).status_code, 422)
+        self.configure(vision_model="other")
+        self.assertEqual(self.web.post(path, json=body).status_code, 409)
+        self.configure(base_url="https://elsewhere.example.test/v1", vision_model="qwen3-vl-plus")
+        self.assertEqual(self.web.post(path, json=body).status_code, 409)
+        self.configure(enabled=False, vision_model="qwen3-vl-plus")
+        self.assertEqual(self.web.post(path, json=body).status_code, 409)
+        self.assertFalse(self.model.calls)
+
+    def test_vision_rechecks_access_after_render_and_rejects_private_key_symlinks(self):
+        self.configure()
+        path, body = self.vision_fixture()
+        secret = self.data / ai_assist.SECRET_FILE
+        other = secret.rename(self.data / "private")
+        secret.symlink_to(other)
+        self.assertNotIn("vision", self.web.get("/api/ai/status").json())
+        self.assertEqual(self.web.post(path, json=body).status_code, 409)
+        secret.unlink()
+        other.rename(secret)
+        member = self.member_client()
+        users = self.web.get("/api/admin/members").json()["users"]
+        user = next(row for row in users if row["email"] == "member@ledger.example.test")
+        original = ai_vision.prepare
+
+        def revoke_during_render(row):
+            result = original(row)
+            self.web.put(f"/api/admin/users/{user['id']}/scope", json={
+                "mode": "limited", "client_ids": [], "include_unassigned": False,
+            }).raise_for_status()
+            return result
+
+        with patch.object(ai_vision, "prepare", side_effect=revoke_during_render) as render:
+            self.assertEqual(member.post(path, json=body).status_code, 404)
+            render.assert_called_once()
+        self.assertFalse(self.model.calls)
+
+    def test_vision_sends_only_flattened_pixels_and_compares_without_writes(self):
+        self.configure(provider="custom", base_url="https://mock.example.test/v1", model="text", vision_model="visual")
+        path, body = self.vision_fixture()
+        self.model.reply = {"fields": {"total": 9, "supplier": "Visual", "currency": "usd", "client_id": "42"}}
+        before = self.web.get(path.replace("ai-vision", "detail")).json()
+        result = self.web.post(path, json=body)
+        self.assertEqual(result.status_code, 200, result.text)
+        rows = {r["field"]: r for r in result.json()["comparisons"]}
+        self.assertEqual(rows["total"], {"field": "total", "ocr": "8.00", "vision": "9", "different": True})
+        self.assertNotIn("client_id", rows)
+        self.assertNotEqual(rows["supplier"]["ocr"], "Manual edit")
+        self.assertEqual(self.web.get(path.replace("ai-vision", "detail")).json(), before)
+        url, _, request = self.model.calls[0]
+        self.assertEqual((url, request["model"]), ("https://mock.example.test/v1/chat/completions", "visual"))
+        for private in ("Manual edit", "private-file", "IDLSAUKV", "PENGFEI", KEY):
+            self.assertNotIn(private, json.dumps(request))
+        image = request["messages"][1]["content"][1]["image_url"]["url"]
+        pixels = base64.b64decode(image.split(",")[1])
+        self.assertNotIn(b"private metadata", pixels)
+        self.assertEqual(Image.open(io.BytesIO(pixels)).getpixel((0, 0)), (255, 255, 255))
+
+    def test_vision_pdf_errors_and_bounded_input(self):
+        self.configure()
+        path, body = self.vision_fixture(pdf=True)
+        self.model.reply = {"fields": {"total": "NaN", "date": "invalid", "client_id": "1"}}
+        self.assertEqual(self.web.post(path, json=body).status_code, 502)
+        self.assertEqual(len(self.model.calls[0][2]["messages"][1]["content"]), 3)
+        self.model.error = ai_assist.AiError("private upstream detail")
+        failed = self.web.post(path, json=body)
+        self.assertEqual(failed.json()["detail"], "vision_provider_error")
+        for changes in ("pages=6", "kind='application/xml'", "kind='image/jpeg'", "status='approved'"):
+            with service.db() as c:
+                c.execute(f"UPDATE docs SET {changes} WHERE digest=?", (body["digest"],))
+            self.assertIn(self.web.post(path, json=body).status_code, (409, 422))
+        self.assertEqual(len(self.model.calls), 2)
+
+    def test_vision_normalizes_values_and_marks_one_sided_fields(self):
+        result = ai_vision.compare({"total": "1,234.50", "date": "2026/02/03", "supplier": "A  B", "tax": "0"},
+                                   {"total": 1234.5, "date": "2026-02-03", "supplier": "a b", "number": "0012"})
+        self.assertEqual([row["field"] for row in result["comparisons"] if row["different"]], ["number", "tax"])
+        self.assertEqual(result["differences"], 2)
 
     def test_connection_test_sends_bailian_request_shape(self):
         self.configure()

@@ -1014,11 +1014,45 @@ class DesktopApiClient {
     return MailSettings.fromJson(json);
   }
 
-  Future<({int messages, String folder})> testMail(
+  Future<List<MailSettings>> mailAccounts() async {
+    final json = await _getJson('/api/mail/accounts') as Map<String, dynamic>;
+    return (json['accounts'] as List)
+        .cast<Map<String, dynamic>>()
+        .map(MailSettings.fromJson)
+        .toList();
+  }
+
+  Future<MailSettings> saveMailAccount(
+    int id,
     Map<String, Object?> body,
   ) async {
     final json =
-        await _jsonRequest('POST', '/api/mail/test', body: body)
+        await _jsonRequest(
+              id == 0 ? 'POST' : 'PUT',
+              id == 0 ? '/api/mail/accounts' : '/api/mail/accounts/$id',
+              body: body,
+            )
+            as Map<String, dynamic>;
+    return MailSettings.fromJson(json);
+  }
+
+  Future<void> deleteMailAccount(int id) async {
+    await _jsonRequest('DELETE', '/api/mail/accounts/$id');
+  }
+
+  Future<({int messages, String folder})> testMail(Map<String, Object?> body) =>
+      testMailAccount(null, body);
+
+  Future<({int messages, String folder})> testMailAccount(
+    int? id,
+    Map<String, Object?> body,
+  ) async {
+    final json =
+        await _jsonRequest(
+              'POST',
+              id == null ? '/api/mail/test' : '/api/mail/test?account_id=$id',
+              body: body,
+            )
             as Map<String, dynamic>;
     return (
       messages: json['messages'] as int? ?? 0,
@@ -1026,11 +1060,18 @@ class DesktopApiClient {
     );
   }
 
-  Future<MailSyncResult> syncMail() async {
+  Future<MailSyncResult> syncMail() => _syncMail('/api/mail/sync');
+
+  Future<MailSyncResult> syncMailAccount(int id) =>
+      _syncMail('/api/mail/sync?account_id=$id');
+
+  Future<MailSyncResult> syncAllMail() => _syncMail('/api/mail/sync-all');
+
+  Future<MailSyncResult> _syncMail(String path) async {
     final json =
         await _jsonRequest(
               'POST',
-              '/api/mail/sync',
+              path,
               body: {},
               timeout: const Duration(minutes: 10),
             )
@@ -1050,6 +1091,7 @@ class DesktopApiClient {
     required String provider,
     required String baseUrl,
     required String model,
+    String? visionModel,
     String? apiKey,
     required bool enabled,
   }) async {
@@ -1062,6 +1104,7 @@ class DesktopApiClient {
                 'provider': provider,
                 'base_url': baseUrl.trim(),
                 'model': model.trim(),
+                if (visionModel != null) 'vision_model': visionModel.trim(),
                 'api_key': key.isEmpty ? null : key,
                 'enabled': enabled,
               },
@@ -1093,6 +1136,30 @@ class DesktopApiClient {
             )
             as Map<String, dynamic>;
     return AiFillResult.fromJson(json);
+  }
+
+  Future<List<VisionComparison>> checkVision(
+    DesktopDoc doc,
+    VisionTarget vision, {
+    required bool confirmImage,
+  }) async {
+    final json =
+        await _jsonRequest(
+              'POST',
+              '/api/docs/${doc.id}/ai-vision',
+              body: {
+                'revision': doc.revision,
+                'digest': doc.digest,
+                'target': vision.target,
+                'confirm_image': confirmImage,
+              },
+              timeout: const Duration(seconds: 90),
+            )
+            as Map<String, dynamic>;
+    return (json['comparisons'] as List)
+        .cast<Map<String, dynamic>>()
+        .map(VisionComparison.fromJson)
+        .toList();
   }
 
   // ---- Paired Mobile Device APIs (Admin Only) ----

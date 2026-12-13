@@ -72,6 +72,9 @@ class _DesktopReviewDialogState extends State<DesktopReviewDialog> {
   // Fields last filled by AI fill, with the printed line that supports each.
   final Map<String, String> _aiMarks = {};
   AiFillResult? _aiAnalysis;
+  bool _checkingVision = false;
+  List<VisionComparison> _comparisons = const [];
+  String? _visionError;
   OdooVendorBillResult? _odoo;
   bool _odooLoaded = false;
   bool _odooSending = false;
@@ -612,6 +615,8 @@ class _DesktopReviewDialogState extends State<DesktopReviewDialog> {
         _fieldErrors.clear();
         _aiMarks.clear();
         _aiAnalysis = null;
+        _comparisons = const [];
+        _visionError = null;
         for (final entry in _controllers.entries) {
           entry.value.text = entry.key == 'currency'
               ? initialCurrency(latest.fields)
@@ -761,6 +766,123 @@ class _DesktopReviewDialogState extends State<DesktopReviewDialog> {
     } finally {
       if (mounted) setState(() => _aiFilling = false);
     }
+  }
+
+  Future<void> _checkVision(VisionTarget vision) async {
+    if (_checkingVision || !_workspaceOpen() || _stale) return;
+    final doc = _doc;
+    final epoch = widget.api.epoch;
+    bool current() =>
+        mounted &&
+        _workspaceOpen() &&
+        identical(_doc, doc) &&
+        widget.api.epoch == epoch;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr('Check image')),
+        content: Text(
+          tr(
+            'Send images of all {0} page(s) of this document to {1} (model {2})? Images may contain names, tax IDs and amounts. The check leaves your form unchanged.',
+            [doc.pages, vision.host, vision.model],
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('vision-cancel'),
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('Cancel')),
+          ),
+          FilledButton(
+            key: const Key('vision-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr('Send images')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !current()) return;
+    setState(() {
+      _checkingVision = true;
+      _comparisons = const [];
+      _visionError = null;
+    });
+    try {
+      final rows = await widget.api.checkVision(
+        doc,
+        vision,
+        confirmImage: true,
+      );
+      if (current()) setState(() => _comparisons = rows);
+    } on DesktopStaleWorkspaceException {
+      return;
+    } on DesktopApiException catch (err) {
+      if (current()) setState(() => _visionError = err.message);
+    } finally {
+      if (mounted) setState(() => _checkingVision = false);
+    }
+  }
+
+  Widget _visionResults() {
+    final error = _visionError;
+    if (error != null) {
+      return Text(switch (error) {
+        'vision_changed' => tr(
+          'The document or model settings changed. Reopen the review and confirm again.',
+        ),
+        'vision_unavailable' => tr(
+          'Could not prepare the document images. Check the recognition results and file. PDFs can have up to 5 pages.',
+        ),
+        'vision_invalid_result' => tr(
+          'The vision model returned no usable fields. Check the original manually.',
+        ),
+        _ => tr(
+          'Image check failed. Check the model settings and network, then try again.',
+        ),
+      }, style: TextStyle(color: context.palette.orange));
+    }
+    final names = {
+      ...desktopPartyFields,
+      ...desktopOptionalAmounts,
+      'date': 'Document date',
+      'number': 'Document / invoice number',
+      'item': 'Goods or services',
+      'currency': 'Currency',
+      'total': 'Total',
+      'tax': 'Tax',
+    };
+    final count = _comparisons.where((row) => row.different).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          tr(
+            'OCR vs. vision model · Differences: {0}. Verify against the original. Your form is unchanged.',
+            [count],
+          ),
+          style: context.deskMeta,
+        ),
+        for (final row in _comparisons)
+          if (names[row.field] case final name?)
+            ListTile(
+              key: Key('vision-${row.field}'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: row.different
+                  ? Icon(Icons.warning_amber, color: context.palette.orange)
+                  : const Icon(Icons.check),
+              title: Text(
+                row.different ? tr('Difference · {0}', [tr(name)]) : tr(name),
+              ),
+              subtitle: SelectableText(
+                tr('OCR: {0} · Vision: {1}', [
+                  row.ocr.isEmpty ? tr('Not detected') : row.ocr,
+                  row.vision.isEmpty ? tr('Not detected') : row.vision,
+                ]),
+              ),
+            ),
+      ],
+    );
   }
 
   Widget _fieldLabel(String keyName, String label) {
@@ -1404,6 +1526,35 @@ class _DesktopReviewDialogState extends State<DesktopReviewDialog> {
                       ),
                   ],
                 ),
+                if (widget.aiStatus.enabled &&
+                    _doc.status == 'review' &&
+                    _doc.raw.trim().isNotEmpty &&
+                    _doc.pages > 0 &&
+                    _doc.pages <= 5 &&
+                    const {
+                      'image/png',
+                      'image/jpeg',
+                      'image/webp',
+                      'application/pdf',
+                    }.contains(_doc.kind))
+                  if (widget.aiStatus.vision case final vision?)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const Key('review-ai-vision'),
+                        onPressed: locked || _stale || _checkingVision
+                            ? null
+                            : () => _checkVision(vision),
+                        icon: const Icon(Icons.compare_outlined, size: 16),
+                        label: Text(
+                          _checkingVision
+                              ? tr('Checking image…')
+                              : tr('Check image'),
+                        ),
+                      ),
+                    ),
+                if (_comparisons.isNotEmpty || _visionError != null)
+                  _visionResults(),
                 const SizedBox(height: 12),
                 // Carbon-style prominent money inputs
                 Row(

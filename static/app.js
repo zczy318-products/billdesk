@@ -1,12 +1,12 @@
 import { categoryLabel, classificationReason, initLanguage, invoiceKindLabel, invoiceKindValues, locale, originLabel, serverMessage, t } from "./i18n.js";
 import { initRuleCenter } from "./rule_center.js";
 import { initBackups } from "./backups.js";
-import { initAiSettings, AI_FILLABLE, applyFill, blankKeys, fillMessage, showAnalysis } from "./ai.js?v=20261212-languages";
+import { initAiSettings, AI_FILLABLE, applyFill, blankKeys, fillMessage, showAnalysis } from "./ai.js?v=20261213-intake";
 import { initAuth, parseInviteHash } from "./auth.js?v=20261212-languages";
 import { initMembers } from "./members.js?v=20261212-languages";
 import { initOdoo } from "./odoo.js?v=20261212-languages";
 import { initOverview } from "./overview.js?v=20261212-languages";
-import { initSources } from "./sources.js?v=20261212-languages";
+import { initSources } from "./sources.js?v=20261213-intake";
 import { expenseKinds, suggestedOwner, directionFor,
   activeFilters,
   appendClientHint,
@@ -52,6 +52,8 @@ import {
   normalizeMonths,
   pickMonth,
 } from "./monthly.js?v=20261212-languages";
+
+import { initAppearance } from "./appearance.js?v=20261213-appearance";
 
 initLanguage(document);
 for (const option of document.querySelectorAll("#filterCategory option[value]:not([value=''])")) {
@@ -1034,8 +1036,51 @@ function attributionCell(doc) {
   if (meta) cell.append(element("small", meta));
   return cell;
 }
+function paintOverviewTitle(layout) {
+  if (state.view === "overview") $("title").textContent = layout === "modern" ? t("financeOverview") : t("workspaceOverview");
+}
+const appearance = initAppearance($, paintOverviewTitle);
+
+function paintReviewProgress(rows) {
+  const pending = rows.filter(row => ["review", "failed", "mismatch"].includes(row.status));
+  const approved = rows.filter(row => row.status === "approved").length;
+  const review = pending.filter(row => row.status === "review").length;
+  const percent = count => rows.length ? count * 100 / rows.length : 0;
+  $("progressApproved").textContent = approved;
+  $("progressReview").textContent = review;
+  $("progressCheck").textContent = pending.length - review;
+  $("progressProcessing").textContent = rows.length - approved - pending.length;
+  $("reviewRate").textContent = rows.length ? Number(percent(approved).toFixed(1)) + "%" : "—";
+  const ring = $("reviewRing").style;
+  ring.setProperty("--approved", percent(approved) + "%");
+  ring.setProperty("--review", percent(approved + review) + "%");
+  ring.setProperty("--check", percent(approved + pending.length) + "%");
+  $("recentRows").closest("section").hidden = !pending.length;
+  $("recentRows").replaceChildren(...pending.slice(0, 5).map(row => {
+    const tr = element("tr");
+    const supplier = element("td");
+    const name = row.fields.supplier || row.name;
+    supplier.append(element("strong", name));
+    const amount = element("td");
+    amount.className = "amount";
+    fillAmount(amount, row.fields);
+    const status = element("td");
+    const mark = element("span", row.mismatch ? t("originalFileConflict") : statusNames[row.status]);
+    mark.className = "status " + row.status;
+    status.append(mark);
+    const action = element("td");
+    const button = element("button", t("review"));
+    button.className = "row-action";
+    button.setAttribute("aria-label", t("reviewPrefix") + name);
+    button.onclick = () => openReview(row.id);
+    action.append(button);
+    tr.append(supplier, element("td", originLabel(row.origin)), element("td", row.fields.date || "—"), amount, status, action);
+    return tr;
+  }));
+}
+
 function renderOverview() {
-  $("title").textContent = t("workspaceOverview");
+  paintOverviewTitle(document.documentElement.dataset.layout);
   document.title = t("workspaceOverviewBilldesk");
   $("today").hidden = false;
   for (const id of ["sourceDirectory", "sourceBack", "ledgerBalance", "ledgerQueue", "drop", "membersPanel", "clientsPanel"]) {
@@ -1220,6 +1265,7 @@ async function refresh(options) {
     const changed = JSON.stringify(rows) !== JSON.stringify(state.rows);
     state.rows = rows;
     if (changed) {
+      paintReviewProgress(rows);
       updateSourceFilter(rows);
       updateLedgerFilterChoices();
     }
@@ -2018,6 +2064,7 @@ async function openReview(id, tab = "original") {
     setupOwnership(d);
     state.categoryManual = !!d.category_manual;
     showReviewIssues(d.issues || []);
+    aiSettingsController.bindVision(d, ai, labels, () => seq === detailRequest && state.selected === d);
     displayTab(tab);
     if (!$("reviewDialog").open) $("reviewDialog").showModal();
     if (approved) paintOdooPanel();
@@ -2205,6 +2252,10 @@ async function showDevices() {
 function chooseFiles() {
   if (!importing) $("files").click();
 }
+$("overviewImport").onclick = () => {
+  navigate("review");
+  chooseFiles();
+};
 const overviewController = initOverview({ $, element, api }, {
   openQueue(kind) {
     state.queueKind = kind;
@@ -2697,6 +2748,8 @@ function startPolling() {
 }
 
 function teardownWorkspace() {
+  appearance.clear();
+  paintReviewProgress([]);
   ruleCenter.clear();
   endImportSession();
   stopPolling();
@@ -2753,6 +2806,8 @@ async function handleUnauthorized(notice) {
 }
 
 function enterWorkspace(session, { cleanHash = false } = {}) {
+  appearance.enter(session);
+  paintReviewProgress(state.rows);
   endImportSession();
   invalidateOdoo();
   state.auth = { user: session.user, workspace: session.workspace };

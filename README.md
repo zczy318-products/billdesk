@@ -25,7 +25,9 @@ Read [Data and privacy](PRIVACY.md) before connecting a provider or sharing a le
 
 ## Desktop settings and interface language
 
-Open **Settings** with the gear in the top right, **Command + ,** on macOS or **Ctrl + ,** on Windows and Linux. Under **General**, choose Simplified Chinese or English and select System, Light or Dark. Appearance follows the operating system by default. The desktop saves these choices locally. The globe menu remains on the sign-in screen and in the mobile inbox.
+Open **Settings** with the gear in the top right, **Command + ,** on macOS or **Ctrl + ,** on Windows and Linux. Under **General**, choose Simplified Chinese or English. The globe menu remains on the sign-in screen and in the mobile inbox.
+
+After signing in, open **Settings → Appearance** on desktop or the palette button in the web workbench. Choose top navigation or the modern sidebar, a color theme (Classic, Jade, Indigo or Midnight), brightness (System, Light or Dark) and density (Standard or Compact). Changes apply immediately. Each desktop installation and browser remembers its own choices per account. New accounts start with the modern Jade layout. Existing accounts keep Classic and their previous brightness. **Restore appearance defaults** returns to the defaults for your account.
 
 **Workspace connection** lets you test a local or office address before switching. **About Billdesk** shows the app version, update channel and license texts. Local builds without an update feed show the channel status. Administrators can manage **Data and backups**, **Devices and sync**, **Recognition and AI**, **Invoice mailbox** and **Integrations**. The service reads Odoo credentials from its environment. The Odoo status check validates those settings locally without contacting Odoo.
 
@@ -266,6 +268,18 @@ Check the connector from a source checkout.
 Open **Sources** in the desktop workspace. Under **Online platforms**, choose **Alibaba Cloud** or **Mail intake**. Under **Files and devices**, use the **Intake folder** or **Local files**. Administrators can also pair a phone. In the inbox and reviewed ledger, **All sources** filters by the import origin recorded on each document.
 
 The [Flutter source catalog](mobile/lib/desktop/desktop_sources.dart) lists the desktop integrations. In the legacy web workbench the [source catalog](static/sources.js) registers each panel at `#sources/<key>`. An additional online provider supplies its own panel and controller for its sign-in, list and download workflow. The controller receives `setActive(true)` when the user opens that source and `setActive(false)` on departure. Upload and pairing entries invoke their existing workspace actions directly.
+
+### Multiple invoice mailboxes
+
+In **Settings → Invoice mailbox**, administrators can add any number of IMAP mailboxes. Set a folder or Gmail label, initial lookback and polling interval for each one. Test the connection and save. Upgrades retain the original mailbox, app password and sync position.
+
+In **Sources → Mail intake**, members can check each mailbox’s history, fetch one mailbox or choose **Fetch all**. Pausing affects automatic checks only. A failed connection leaves the other mailboxes running. Billdesk reads mail without changing its read state and imports identical attachments only once across the workspace. Removing a mailbox keeps imported documents and recent history.
+
+### Download links and visual checks
+
+In **Settings → Invoice mailbox**, enter the exact HTTPS download hosts for a mailbox (up to 20, comma-separated, no paths, wildcards or ports). Optionally restrict From addresses. Leave hosts blank to disable. Only newly fetched messages are scanned. Direct files and one static link page are supported. Add every trusted redirect host. Login screens, CAPTCHAs and JavaScript-only pages require manual import. Check the intake log for skipped or failed downloads.
+
+In **AI fill**, enable a provider and set a compatible vision model (Bailian defaults to `qwen3-vl-plus`). Open a pending image or PDF with recognized text and select **Check image**. Confirm the destination before sending page images. Compare highlighted values against the original and edit manually. Up to five pages and 8 MiB of re-encoded images are supported. See [Privacy](PRIVACY.md).
 
 ## Fixed invoice delivery folder
 

@@ -25,6 +25,8 @@ BACKEND_FILES = [
     "app.py",
     "web_routes.py",
     "ai_assist.py",
+    "ai_vision.py",
+    "mail_links.py",
     "document_links.py",
     "rule_center.py",
     "ledger_backup.py",

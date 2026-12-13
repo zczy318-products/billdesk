@@ -3,11 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/static/appearance.css?v=20261213-appearance" />
     <meta name="theme-color" content="#e6e6e4" />
     <title data-i18n="billdeskSharedWorkspace"></title>
     <link rel="icon" href="/assets/ledger-mark.png" />
-    <link rel="stylesheet" href="/static/style.css?v=20261212-languages" />
-    <script type="module" src="/static/app.js?v=20261212-languages"></script>
+    <link rel="stylesheet" href="/static/style.css?v=20261213-intake" />
+    <script type="module" src="/static/app.js?v=20261213-intake"></script>
   </head>
   <body>
     <section id="authView" class="auth-shell" hidden data-i18n-aria-label="workspaceAuthentication">
@@ -259,6 +260,7 @@
 
     <header class="mast" id="appHeader" hidden>
       <div class="mast-inner">
+        <div class="workspace-rail">
         <div class="brand">
           <img
             src="/assets/ledger-mark.png"
@@ -275,7 +277,24 @@
           ><button data-view="clients" id="navClients" data-i18n="companies"></button
           ><button data-view="members" id="navMembers" hidden data-i18n="members"></button>
         </nav>
+        <svg class="rail-landscape" viewBox="0 0 218 144" aria-hidden="true">
+          <circle cx="141" cy="35" r="13" fill="var(--sun)" />
+          <path d="M52 37q4 0 5 3 1-4 6-4m4-10q4 0 5 3 2-3 6-3" stroke="var(--hill)" fill="none" stroke-width="1.3" />
+          <path d="M-5 70Q14 57 36 64T84 55Q119 24 142 36T230 22V148H-5Z" fill="var(--hill)" opacity=".18" />
+          <path d="M-5 75Q28 66 60 78T122 63T230 44V148H-5Z" fill="var(--hill)" opacity=".35" />
+          <path d="M-5 51Q26 45 60 71T134 83T230 69V148H-5Z" fill="var(--hill)" opacity=".68" />
+          <path d="M-5 76Q28 70 69 92T142 113T230 102V148H-5Z" fill="var(--hill)" />
+          <path d="M100 79q106 1 28 17T104 144H60q-25-35 59-49T100 79" fill="var(--side)" opacity=".9" />
+        </svg>
+        </div>
         <div class="mast-actions">
+          <div class="workspace-name"><span id="workspaceName"></span></div>
+          <button type="button" id="appearanceOpen" aria-haspopup="dialog" aria-controls="appearanceDialog" data-i18n-aria-label="appearanceSettings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M21 11c0 4-4 4-7 4q-2 0-1 3t-3 3a9 9 0 1 1 11-10ZM7 12h.4M10 7.5h.4M15 8h.4" />
+            </svg>
+            <span data-i18n="appearance"></span>
+          </button>
           <select class="language-picker" data-language data-i18n-aria-label="language">
             <option value="zh-CN" lang="zh-CN" data-i18n="simplifiedChinese"></option>
             <option value="en" lang="en">English</option>
@@ -293,6 +312,7 @@
           <h1 id="title" tabindex="-1" data-i18n="documentInbox"></h1>
           <div class="meta" id="today"></div>
         </div>
+        <button id="overviewImport" class="primary" type="button" data-i18n="overviewImport"></button>
         <div class="balance" id="ledgerBalance">
           <span data-i18n="reviewedTotalInclTax"></span><strong id="sum">—</strong>
         </div>
@@ -312,6 +332,36 @@
               <p id="overviewProcessing" class="source-caption" hidden></p>
             </div>
             <button type="button" class="outline" data-inbox data-i18n="openInbox"></button>
+          </section>
+          <section class="overview-card overview-progress" aria-labelledby="progressTitle">
+            <h2 id="progressTitle" data-i18n="reviewProgress"></h2>
+            <small data-i18n="allDocuments"></small>
+            <div class="progress-body">
+              <div class="progress-ring" id="reviewRing">
+                <strong id="reviewRate"></strong><small data-i18n="reviewCompletion"></small>
+              </div>
+              <dl>
+                <div><dt data-i18n="reviewed"></dt><dd id="progressApproved"></dd></div>
+                <div><dt data-i18n="awaitingReview"></dt><dd id="progressReview"></dd></div>
+                <div><dt data-i18n="awaitingCheck"></dt><dd id="progressCheck"></dd></div>
+                <div><dt data-i18n="processing"></dt><dd id="progressProcessing"></dd></div>
+              </dl>
+            </div>
+          </section>
+          <section class="overview-card overview-recent" data-i18n-aria-label="overviewRecent" hidden>
+            <div class="scroll">
+              <table>
+                <thead><tr>
+                  <th scope="col" data-i18n="supplier"></th>
+                  <th scope="col" data-i18n="source"></th>
+                  <th scope="col" data-i18n="documentDate"></th>
+                  <th scope="col" class="num" data-i18n="totalInclTax"></th>
+                  <th scope="col" data-i18n="status"></th>
+                  <th scope="col" data-i18n="actions"></th>
+                </tr></thead>
+                <tbody id="recentRows"></tbody>
+              </table>
+            </div>
           </section>
           <section class="overview-card overview-month" aria-labelledby="overviewMonthTitle">
             <div class="overview-card-head">
@@ -534,14 +584,22 @@
             <p id="mailStatus" class="source-caption" role="status"></p>
           </div>
           <div class="source-tools">
-            <button class="primary" id="mailSync" disabled data-i18n="fetchNow"></button>
+            <button class="outline" id="mailAdd" hidden data-i18n="addMailbox"></button>
+            <button class="primary" id="mailSync" disabled data-i18n="fetchAllMailboxes" aria-describedby="mailStatus"></button>
           </div>
         </div>
         <div id="mailAlert" class="auth-alert" role="alert" hidden></div>
+        <div class="source-result" role="status"><span id="mailMessage"></span>
+          <button id="mailInbox" class="link" data-inbox hidden data-i18n="viewInbox"></button>
+        </div>
         <div id="mailSettings" class="members-card" hidden>
-          <h2 data-i18n="mailboxSettings"></h2>
-          <p class="source-caption" data-i18n="anAdministratorSetsThisUpOnce"></p>
+          <h2 id="mailSettingsTitle" data-i18n="mailboxSettings"></h2>
+          <p class="source-caption" data-i18n="mailIntakePrivacy"></p>
           <form id="mailForm" class="client-form" novalidate>
+            <div class="auth-field">
+              <label for="mailName" data-i18n="mailboxName"></label>
+              <input id="mailName" maxlength="80" autocomplete="off" />
+            </div>
             <div class="auth-field">
               <label for="mailPreset" data-i18n="emailProvider"></label>
               <select id="mailPreset"></select>
@@ -576,17 +634,33 @@
               <input id="mailLookback" type="number" min="1" max="365" inputmode="numeric" />
             </div>
             <label class="checkline" for="mailEnabled"><input type="checkbox" id="mailEnabled" /> <span data-i18n="fetchAutomatically"></span></label>
+            <div class="auth-field">
+              <label for="mailLinkHosts" data-i18n="mailLinkHosts"></label>
+              <input id="mailLinkHosts" maxlength="5120" autocomplete="off" spellcheck="false" aria-describedby="mailLinkHelp" />
+            </div>
+            <div class="auth-field">
+              <label for="mailLinkSenders" data-i18n="mailLinkSenders"></label>
+              <input id="mailLinkSenders" maxlength="5120" autocomplete="off" spellcheck="false" aria-describedby="mailLinkHelp" />
+            </div>
+            <p id="mailLinkHelp" class="source-caption client-submit" data-i18n="mailLinkHelp"></p>
             <p id="mailProviderNote" class="source-caption client-submit"></p>
             <div class="client-submit source-tools">
               <button type="button" class="outline" id="mailTest" data-i18n="testConnection"></button>
               <button type="submit" class="primary" id="mailSave" data-i18n="save"></button>
+              <button type="button" class="link" id="mailCancel" data-i18n="cancel"></button>
             </div>
           </form>
           <p id="mailFormMessage" class="source-result" role="status"></p>
         </div>
+        <ul id="mailAccounts" data-i18n-aria-label="invoiceMailbox"></ul>
+        <div class="tablehead" id="mailHistory">
+          <h2 data-i18n="fetchHistory"></h2>
+          <select id="mailFilter" data-i18n-aria-label="invoiceMailbox" hidden></select>
+        </div>
         <div class="scroll" role="region" data-i18n-aria-label="fetchHistory" tabindex="0">
           <table>
             <thead><tr>
+              <th scope="col" data-i18n="mailboxColumn"></th>
               <th scope="col" data-i18n="time"></th><th scope="col" data-i18n="sender"></th><th scope="col" data-i18n="subject"></th>
               <th scope="col" data-i18n="attachment"></th><th scope="col" data-i18n="result"></th>
             </tr></thead>
@@ -594,10 +668,7 @@
           </table>
         </div>
         <div class="empty" id="mailEmpty"><strong data-i18n="noFetchHistoryYet"></strong><p id="mailEmptyHint"></p></div>
-        <p class="source-caption" id="mailLinkNote" data-i18n="billdeskCannotFollowDownloadLinksIn"></p>
-        <div class="source-result" role="status"><span id="mailMessage"></span>
-          <button id="mailInbox" class="link" data-inbox hidden data-i18n="viewInbox"></button>
-        </div>
+        <p class="source-caption" id="mailLinkNote" data-i18n="mailLinkNote"></p>
       </section>
       <section class="queue" id="intakePanel" hidden data-i18n-aria-label="intakeFolder">
         <div class="tablehead">
@@ -844,12 +915,17 @@
               <small id="aiModelHint" class="field-hint" data-i18n="popularModelsIncludeQwenPlusQwen"></small>
             </div>
             <div class="auth-field">
+              <label for="aiVisionModel" data-i18n="visionModel"></label>
+              <input id="aiVisionModel" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="aiVisionNote" />
+            </div>
+            <div class="auth-field">
               <label for="aiKey">API Key</label>
               <input id="aiKey" type="password" maxlength="300" autocomplete="new-password" spellcheck="false" aria-describedby="aiKeyHint" />
               <small id="aiKeyHint" class="field-hint"></small>
             </div>
             <label class="checkline client-submit" for="aiEnabled"><input type="checkbox" id="aiEnabled" /> <span data-i18n="enableAiAutofill"></span></label>
             <p class="source-caption client-submit" data-i18n="aiKeyNote">请从百炼控制台复制业务空间的 API Key 和接口地址，两者需属于同一地域。</p>
+            <p id="aiVisionNote" class="source-caption client-submit" data-i18n="visionNote"></p>
             <p class="source-caption client-submit" data-i18n="aiPrivacyNote">使用 AI 补全时，这张发票识别出的文字会发送给模型服务商。</p>
             <div class="client-submit source-tools">
               <button type="button" class="outline" id="aiTest" data-i18n="testConnection"></button>
@@ -892,10 +968,12 @@
           <div class="form-title">
             <h3 data-i18n="checkFields"></h3>
             <span class="form-tools">
+              <button type="button" id="aiVision" class="link" hidden data-i18n="visionCheck"></button>
               <button type="button" id="aiFill" class="link" hidden data-i18n="aiAutofill"></button
               ><button type="button" id="suggest" class="link" data-i18n="suggestCategory"></button>
             </span>
           </div>
+          <section id="aiVisionResult" class="attribution-panel" role="status" hidden></section>
           <section id="attribution" class="attribution-panel" hidden>
             <h3 data-i18n="automaticAssignment"></h3>
             <p id="attributionStatus"></p>
@@ -971,6 +1049,59 @@
         </details>
         <h3 data-i18n="pairedDevices"></h3>
         <ul id="devices"></ul>
+      </div>
+    </dialog>
+    <dialog id="appearanceDialog" aria-labelledby="appearanceTitle" aria-describedby="appearanceHint">
+      <div class="dialogHead">
+        <h2 id="appearanceTitle" data-i18n="appearanceSettings"></h2>
+        <button type="button" class="close" data-i18n-aria-label="close">×</button>
+      </div>
+      <div class="appearance-body">
+        <div class="appearance-preview">
+          <div class="preview-desk" aria-hidden="true">
+            <i></i><b></b><b></b><span></span>
+          </div>
+          <div>
+            <strong data-i18n="appearancePreview"></strong>
+            <p id="appearanceHint" data-i18n="appearanceHint"></p>
+          </div>
+        </div>
+        <fieldset>
+          <legend data-i18n="appearanceLayout"></legend>
+          <div class="appearance-options">
+            <label><input type="radio" name="layout" value="classic" /><span data-i18n="appearanceClassic"></span></label>
+            <label><input type="radio" name="layout" value="modern" /><span data-i18n="appearanceModern"></span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-i18n="appearancePalette"></legend>
+          <div class="appearance-options">
+            <label><input type="radio" name="palette" value="classic" /><span data-i18n="appearanceClassic"></span></label>
+            <label><input type="radio" name="palette" value="jade" /><span data-i18n="appearanceJade"></span></label>
+            <label><input type="radio" name="palette" value="indigo" /><span data-i18n="appearanceIndigo"></span></label>
+            <label><input type="radio" name="palette" value="midnight" /><span data-i18n="appearanceMidnight"></span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-i18n="appearanceMode"></legend>
+          <div class="appearance-options">
+            <label><input type="radio" name="mode" value="light" /><span data-i18n="appearanceLight"></span></label>
+            <label><input type="radio" name="mode" value="dark" /><span data-i18n="appearanceDark"></span></label>
+            <label><input type="radio" name="mode" value="system" /><span data-i18n="appearanceSystem"></span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-i18n="appearanceDensity"></legend>
+          <div class="appearance-options">
+            <label><input type="radio" name="density" value="standard" /><span data-i18n="appearanceStandard"></span></label>
+            <label><input type="radio" name="density" value="compact" /><span data-i18n="appearanceCompact"></span></label>
+          </div>
+        </fieldset>
+        <p class="bad" id="appearanceWarning" role="status" hidden data-i18n="appearanceUnavailable"></p>
+        <div class="appearance-footer">
+          <button id="appearanceReset" type="button" class="outline" data-i18n="appearanceReset"></button>
+          <button id="appearanceDone" type="button" class="primary" data-i18n="appearanceDone"></button>
+        </div>
       </div>
     </dialog>
     <div id="toast" role="status" hidden></div>

@@ -32,6 +32,7 @@ PER_DOC_ROUTES = {
     ("POST", "/api/docs/{row_id}/issues"): ("post", "/api/docs/{id}/issues", "issues"),
     ("POST", "/api/docs/{row_id}/review"): ("post", "/api/docs/{id}/review", "review"),
     ("POST", "/api/docs/{row_id}/suggest"): ("post", "/api/docs/{id}/suggest", None),
+    ("POST", "/api/docs/{row_id}/ai-vision"): ("post", "/api/docs/{id}/ai-vision", "vision"),
     ("POST", "/api/docs/{row_id}/ai-fill"): ("post", "/api/docs/{id}/ai-fill", "ai"),
 }
 
@@ -148,6 +149,8 @@ class EntityAccessTest(unittest.TestCase):
         if body == "links":
             return client.post(path, json={"other_id": self.a_approved, "action": "ignore",
                                            "revision": -1, "other_revision": -1})
+        if body == "vision":
+            return client.post(path, json={"confirm_image": False, "digest": "", "revision": -1, "target": ""})
         if body == "ai":
             return client.post(path, json={"blank": ["supplier"]})
         return getattr(client, method)(path)
@@ -316,6 +319,8 @@ class EntityAccessTest(unittest.TestCase):
         self.assertNotIn(self.b_approved, audited)
 
     def test_mail_log_and_aliyun_listing_hide_out_of_scope_documents(self):
+        for name in ('first', 'second'):
+            self.web.post('/api/mail/accounts', json={'host': 'imap.example.test', 'username': name}).raise_for_status()
         with service.db() as c:
             for doc, name in ((self.a_open, "a.xml"), (self.b_open, "b.xml"), (self.u_open, "u.xml"), (None, "")):
                 c.execute("""INSERT INTO mail_log(created,uid,message_id,sender,subject,sent,filename,result,reason,doc)
@@ -327,6 +332,10 @@ class EntityAccessTest(unittest.TestCase):
         log = self.member.get("/api/mail/status").json()["log"]
         self.assertEqual({row["doc"] for row in log}, {self.a_open, None})
         self.assertNotIn("b.xml", str(log))
+        detail = self.member.get('/api/mail/status').json()['accounts']
+        self.assertEqual(len(detail), 2)
+        self.assertEqual(detail[0]['log'], log)
+        self.assertNotIn('b.xml', str(detail))
 
         rows = []
         for doc, number in ((self.a_approved, "26330000100000099001"), (self.b_approved, "26330000100000099002")):

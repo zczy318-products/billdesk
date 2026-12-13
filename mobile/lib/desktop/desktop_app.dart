@@ -26,6 +26,7 @@ import 'desktop_preferences.dart';
 import 'desktop_review_dialog.dart';
 import 'desktop_settings.dart';
 import 'desktop_sources.dart';
+import 'desktop_shell.dart';
 import 'desktop_updater.dart';
 
 typedef DesktopFilesPicker = Future<List<XFile>> Function();
@@ -52,15 +53,19 @@ class DesktopWorkbenchApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([appLocale, desktopThemeMode]),
+      listenable: Listenable.merge([
+        appLocale,
+        desktopThemeMode,
+        desktopAppearance,
+      ]),
       builder: (context, _) => MaterialApp(
         title: tr('Billdesk · Desktop'),
         debugShowCheckedModeBanner: false,
         locale: appLocale.value,
         supportedLocales: const [chinese, english],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: deskTheme(),
-        darkTheme: deskTheme(dark: true),
+        theme: deskTheme(appearance: desktopAppearance.value),
+        darkTheme: deskTheme(dark: true, appearance: desktopAppearance.value),
         themeMode: desktopThemeMode.value,
         themeAnimationDuration: Duration.zero,
         home: DesktopWorkbenchHome(
@@ -257,6 +262,7 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
     if (!mounted) return;
     _workspaceGeneration++;
     _abandonWorkspaceSurfaces();
+    leaveAccountAppearance();
     setState(() {
       _auth = AuthStatus(
         initialized: _auth?.initialized ?? true,
@@ -337,6 +343,8 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
       if (!mounted || gen != _workspaceGeneration) return;
       final status = await _api.authStatus();
       if (!mounted || gen != _workspaceGeneration) return;
+      await _loadAppearance(status);
+      if (!mounted || gen != _workspaceGeneration) return;
       setState(() {
         _auth = status;
         _booting = false;
@@ -358,6 +366,7 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
   Future<void> _switchWorkspace(Uri nextOrigin) async {
     final gen = ++_workspaceGeneration;
     _abandonWorkspaceSurfaces();
+    leaveAccountAppearance();
     setState(() {
       _booting = true;
       _bootStatus = tr('Connecting to ledger…');
@@ -380,6 +389,21 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
       return;
     }
     if (mounted && gen == _workspaceGeneration) await _bootstrap();
+  }
+
+  Future<void> _loadAppearance(AuthStatus auth) async {
+    final user = auth.user;
+    if (!auth.authenticated || user == null) {
+      leaveAccountAppearance();
+      return;
+    }
+    final account = user.appearanceId.isEmpty
+        ? '${user.id}:${user.email}'
+        : user.appearanceId;
+    await restoreAccountAppearance(
+      '${_api.baseUri.origin}/$account',
+      modernDefault: user.modernDefault,
+    );
   }
 
   Future<void> _enterWorkspace(int gen) async {
@@ -721,7 +745,8 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
   Future<void> _uploadFiles(List<XFile> files, {required bool replace}) async {
     if (_importing) return;
     final gen = _workspaceGeneration;
-    if (_section == _DesktopSection.sources) {
+    if (_section == _DesktopSection.sources ||
+        _section == _DesktopSection.overview) {
       setState(() => _section = _DesktopSection.inbox);
     }
     setState(() => _importing = true);
@@ -1056,6 +1081,7 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
   Future<void> _logout() async {
     _workspaceGeneration++;
     _abandonWorkspaceSurfaces();
+    leaveAccountAppearance();
     await _api.logout();
     if (!mounted) return;
     setState(() {
@@ -1071,10 +1097,22 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
     });
   }
 
+  Future<void> _findInvoices() async {
+    final gen = _workspaceGeneration;
+    final id = await searchDeskInvoices(context, _docs);
+    if (id != null && mounted && gen == _workspaceGeneration) {
+      await _openReviewById(id);
+    }
+  }
+
   // A route can lose primary focus when login is replaced by the workbench.
   bool _handleSettingsShortcut(KeyEvent event) {
+    final search =
+        event.logicalKey == LogicalKeyboardKey.keyK &&
+        _auth?.authenticated == true &&
+        context.palette.modern;
     if (event is! KeyDownEvent ||
-        event.logicalKey != LogicalKeyboardKey.comma) {
+        (!search && event.logicalKey != LogicalKeyboardKey.comma)) {
       return false;
     }
     final keys = HardwareKeyboard.instance;
@@ -1086,7 +1124,7 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
         ModalRoute.of(context)?.isCurrent != true) {
       return false;
     }
-    unawaited(_openSettings());
+    unawaited(search ? _findInvoices() : _openSettings());
     return true;
   }
 
@@ -1184,8 +1222,10 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
         initialized: auth?.initialized ?? true,
         initialNotice: _authNotice,
         onConnectionSettings: _openConnectionSettings,
-        onAuthenticated: (next) {
+        onAuthenticated: (next) async {
           final gen = ++_workspaceGeneration;
+          await _loadAppearance(next);
+          if (!mounted || gen != _workspaceGeneration) return;
           setState(() {
             _auth = next;
             _authNotice = '';
@@ -1223,9 +1263,11 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
                   height: 28,
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  tr('Billdesk · Desktop'),
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                Flexible(
+                  child: Text(
+                    tr('Billdesk · Desktop'),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                  ),
                 ),
               ],
             ),
@@ -1305,25 +1347,90 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
     final approvedDocs = _docs.where((d) => d.isApproved).toList();
     final totals = totalsByCurrency(approvedDocs.map((doc) => doc.fields));
 
+    final p = context.palette;
+    final narrow = MediaQuery.sizeOf(context).width < 1120;
+    final nav = _buildNavigation(user, narrow);
+    final gap = p.compact
+        ? 16.0
+        : p.modern
+        ? (narrow ? 20.0 : 32.0)
+        : 40.0;
+    // Keep the content subtree in place when navigation moves between axes.
     return Scaffold(
-      backgroundColor: context.palette.desk,
-      body: Column(
+      backgroundColor: p.desk,
+      body: Row(
         children: [
-          _buildMasthead(user),
+          SizedBox(
+            width: p.modern ? (narrow ? 68 : 218) : 0,
+            child: p.modern ? nav : null,
+          ),
+          Expanded(
+            child: _buildContent(
+              p.modern
+                  ? DeskHeader(
+                      identity: user.email,
+                      workspace: _auth?.domain?.isNotEmpty == true
+                          ? _auth!.domain!
+                          : _api.baseUri.host,
+                      search: _findInvoices,
+                      appearance: () => _openSettings(SettingsPage.appearance),
+                      settings: () => _openSettings(),
+                      logout: _logout,
+                    )
+                  : nav,
+              user,
+              totals,
+              gap,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent(
+    Widget header,
+    WorkspaceUser user,
+    List<CurrencyTotal> totals,
+    double gap,
+  ) {
+    final p = context.palette;
+    return ColoredBox(
+      color: p.desk,
+      child: Column(
+        children: [
+          header,
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(40, 32, 40, 56),
+              padding: EdgeInsets.fromLTRB(
+                gap,
+                p.compact
+                    ? 16
+                    : p.modern
+                    ? 24
+                    : 32,
+                gap,
+                56,
+              ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1240),
+                  constraints: BoxConstraints(maxWidth: p.modern ? 1480 : 1240),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _buildPageHeader(totals),
-                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: p.compact
+                            ? 12
+                            : p.modern
+                            ? 18
+                            : 24,
+                      ),
                       switch (_section) {
                         _DesktopSection.overview => DesktopDashboardPanel(
                           key: ValueKey('overview-$_workspaceGeneration'),
+                          docs: _docs,
+                          onOpenDocumentReview: _openReviewById,
                           api: _api,
                           refreshKey: _docsSignature ?? '',
                           month: _overviewMonth.isEmpty
@@ -1412,7 +1519,21 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
     );
   }
 
-  Widget _buildMasthead(WorkspaceUser user) {
+  Widget _buildNavigation(WorkspaceUser user, bool narrow) {
+    final p = context.palette;
+    final side = p.modern;
+    Widget heading(String label) => Padding(
+      padding: const EdgeInsets.fromLTRB(12, 18, 0, 8),
+      child: Text(
+        tr(label),
+        style: TextStyle(
+          color: p.sideInk.withValues(alpha: 0.78),
+          fontWeight: FontWeight.w600,
+          fontSize: 12,
+        ),
+      ),
+    );
+
     final navSection = switch (_section) {
       _DesktopSection.aliyun ||
       _DesktopSection.mail ||
@@ -1422,11 +1543,40 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
 
     Widget navItem(_DesktopSection target, String label, Key key) {
       final active = navSection == target;
+      void open() => target == _DesktopSection.inbox
+          ? _enterInbox()
+          : setState(() => _section = target);
+      if (side) {
+        const icons = {
+          _DesktopSection.overview: Icons.grid_view_rounded,
+          _DesktopSection.inbox: Icons.inbox_outlined,
+          _DesktopSection.sources: Icons.layers_outlined,
+          _DesktopSection.ledger: Icons.book_outlined,
+          _DesktopSection.clients: Icons.apartment_outlined,
+          _DesktopSection.members: Icons.group_outlined,
+        };
+        final item = DeskSidebarItem(
+          key: key,
+          label: label,
+          active: active,
+          narrow: narrow,
+          icon: icons[target] ?? Icons.extension_outlined,
+          onTap: open,
+          count: target == _DesktopSection.inbox
+              ? _docs.where((d) => !d.isApproved).length
+              : 0,
+        );
+        if (target == _DesktopSection.ledger && !narrow) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [item, heading('Management')],
+          );
+        }
+        return item;
+      }
       return InkWell(
         key: key,
-        onTap: () => target == _DesktopSection.inbox
-            ? _enterInbox()
-            : setState(() => _section = target),
+        onTap: open,
         child: Container(
           height: 68,
           padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -1454,45 +1604,58 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
     }
 
     return Container(
-      height: 69,
+      height: side ? null : 69,
       decoration: BoxDecoration(
-        color: context.palette.paper,
-        border: Border(bottom: BorderSide(color: context.palette.hairline)),
+        color: side ? p.side : p.paper,
+        border: side
+            ? Border(right: BorderSide(color: p.hairline))
+            : Border(bottom: BorderSide(color: p.hairline)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 40),
+      padding: EdgeInsets.symmetric(horizontal: side ? (narrow ? 8 : 12) : 40),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1240),
-          child: Row(
+          child: Flex(
+            direction: side ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: side
+                ? CrossAxisAlignment.stretch
+                : CrossAxisAlignment.center,
             children: [
-              Image.asset(
-                'assets/brand/ledger-mark.png',
-                width: 28,
-                height: 28,
-              ),
-              const SizedBox(width: 10),
-              Text(
-                tr('Billdesk'),
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.6,
+              if (side)
+                DeskSidebarBrand(narrow: narrow)
+              else ...[
+                Image.asset(
+                  'assets/brand/ledger-mark.png',
+                  width: 28,
+                  height: 28,
                 ),
-              ),
-              Container(
-                width: 1,
-                height: 18,
-                margin: const EdgeInsets.symmetric(horizontal: 12),
-                color: context.palette.hairline,
-              ),
-              if (MediaQuery.sizeOf(context).width >= 1250)
-                Text(tr('Desktop'), style: context.deskMeta),
-              const SizedBox(width: 16),
+                const SizedBox(width: 10),
+                Text(
+                  tr('Billdesk'),
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 18,
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  color: context.palette.hairline,
+                ),
+                if (MediaQuery.sizeOf(context).width >= 1250)
+                  Text(tr('Desktop'), style: context.deskMeta),
+                const SizedBox(width: 16),
+              ],
               Expanded(
                 child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+                  primary: false,
+                  scrollDirection: side ? Axis.vertical : Axis.horizontal,
+                  child: Flex(
+                    direction: side ? Axis.vertical : Axis.horizontal,
                     children: [
+                      if (side && !narrow) heading('Workspace'),
                       navItem(
                         _DesktopSection.overview,
                         tr('Overview'),
@@ -1534,37 +1697,41 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
                   ),
                 ),
               ),
-              if (MediaQuery.sizeOf(context).width >= 1200)
-                SizedBox(
-                  width: 180,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Text(
-                      user.email,
-                      style: context.deskMeta,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              if (side) ...[
+                if (!narrow) DeskSidebarFooter(local: _backend.isLocalTarget),
+              ] else ...[
+                if (MediaQuery.sizeOf(context).width >= 1200)
+                  SizedBox(
+                    width: 180,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        user.email,
+                        style: context.deskMeta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
+                IconButton(
+                  key: const Key('settings-button'),
+                  tooltip: tr('Settings'),
+                  onPressed: () => _openSettings(),
+                  icon: const Icon(Icons.settings_outlined, size: 21),
                 ),
-              IconButton(
-                key: const Key('settings-button'),
-                tooltip: tr('Settings'),
-                onPressed: () => _openSettings(),
-                icon: const Icon(Icons.settings_outlined, size: 21),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton(
-                key: const Key('logout-button'),
-                style: OutlinedButton.styleFrom(
-                  shape: controlShape,
-                  minimumSize: Size(0, 38),
-                  side: BorderSide(color: context.palette.hairline),
-                  foregroundColor: context.palette.ink,
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  key: const Key('logout-button'),
+                  style: OutlinedButton.styleFrom(
+                    shape: controlShape,
+                    minimumSize: Size(0, 38),
+                    side: BorderSide(color: context.palette.hairline),
+                    foregroundColor: context.palette.ink,
+                  ),
+                  onPressed: _logout,
+                  child: Text(tr('Sign out')),
                 ),
-                onPressed: _logout,
-                child: Text(tr('Sign out')),
-              ),
+              ],
             ],
           ),
         ),
@@ -1599,9 +1766,11 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                title,
+                context.palette.modern && _section == _DesktopSection.overview
+                    ? tr('Financial overview')
+                    : title,
                 style: TextStyle(
-                  fontSize: 40,
+                  fontSize: context.palette.modern ? 27 : 40,
                   fontWeight: FontWeight.w900,
                   height: 1.1,
                   color: context.palette.ink,
@@ -1614,6 +1783,13 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
             ],
           ),
         ),
+        if (context.palette.modern && _section == _DesktopSection.overview)
+          FilledButton.icon(
+            key: const Key('overview-import'),
+            onPressed: _importing ? null : _pickAndUploadFiles,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(tr('Import invoices')),
+          ),
         if (showBalance)
           _GroupedTotals(
             totals: totals.isEmpty ? const [CurrencyTotal('CNY', 0)] : totals,
@@ -2124,68 +2300,100 @@ class _DesktopWorkbenchHomeState extends State<DesktopWorkbenchHome>
       color: context.palette.paper,
       border: Border.all(color: const Color(0xFFA4A59D), width: 1),
     ),
-    child: Row(
-      children: [
-        const SizedBox(
-          width: 104,
-          height: 84,
-          child: CustomPaint(painter: ReceiptPlate()),
-        ),
-        const SizedBox(width: 24),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr('Import documents'),
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final intro = Row(
+          children: [
+            const SizedBox(
+              width: 104,
+              height: 84,
+              child: CustomPaint(painter: ReceiptPlate()),
+            ),
+            const SizedBox(width: 24),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('Import documents'),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    tr(
+                      'Select PDFs, images, XML or OFD files up to 20 MB each. The workspace processes XML and OFD even when local preview is unavailable.',
+                    ),
+                    style: context.deskMeta,
+                  ),
+                ],
               ),
-              SizedBox(height: 4),
-              Text(
-                tr(
-                  'Select PDFs, images, XML or OFD files up to 20 MB each. The workspace processes XML and OFD even when local preview is unavailable.',
+            ),
+          ],
+        );
+        final actions = Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton(
+              key: const Key('upload-client-button'),
+              style: OutlinedButton.styleFrom(
+                shape: controlShape,
+                minimumSize: Size(0, 48),
+                side: BorderSide(color: context.palette.hairline),
+                foregroundColor: context.palette.ink,
+              ),
+              onPressed: _importing ? null : _pickUploadClient,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 205),
+                child: Text(
+                  _uploadClientName.isEmpty
+                      ? tr('Company: unspecified')
+                      : tr('Company: {0}', [_uploadClientName]),
+                  key: const Key('upload-client-label'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                style: context.deskMeta,
               ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 20),
-        OutlinedButton(
-          key: const Key('upload-client-button'),
-          style: OutlinedButton.styleFrom(
-            shape: controlShape,
-            minimumSize: Size(0, 48),
-            side: BorderSide(color: context.palette.hairline),
-            foregroundColor: context.palette.ink,
-          ),
-          onPressed: _importing ? null : _pickUploadClient,
-          child: Text(
-            _uploadClientName.isEmpty
-                ? tr('Company: unspecified')
-                : tr('Company: {0}', [_uploadClientName]),
-            key: const Key('upload-client-label'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        FilledButton.icon(
-          key: const Key('pick-files-button'),
-          onPressed: _importing ? null : _pickAndUploadFiles,
-          icon: const Icon(Icons.upload_file_outlined, size: 18),
-          label: Text(_importing ? tr('Importing…') : tr('Select files')),
-        ),
-        const SizedBox(width: 10),
-        OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            shape: controlShape,
-            minimumSize: Size(0, 48),
-            side: BorderSide(color: context.palette.hairline),
-            foregroundColor: context.palette.ink,
-          ),
-          onPressed: () => setState(() => _section = _DesktopSection.sources),
-          child: Text(tr('More sources')),
-        ),
-      ],
+            ),
+
+            FilledButton.icon(
+              key: const Key('pick-files-button'),
+              onPressed: _importing ? null : _pickAndUploadFiles,
+              icon: const Icon(Icons.upload_file_outlined, size: 18),
+              label: Text(_importing ? tr('Importing…') : tr('Select files')),
+            ),
+
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                shape: controlShape,
+                minimumSize: Size(0, 48),
+                side: BorderSide(color: context.palette.hairline),
+                foregroundColor: context.palette.ink,
+              ),
+              onPressed: () =>
+                  setState(() => _section = _DesktopSection.sources),
+              child: Text(tr('More sources')),
+            ),
+          ],
+        );
+        if (box.maxWidth < 1050) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [intro, const SizedBox(height: 16), actions],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: intro),
+            const SizedBox(width: 20),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * .62),
+              child: actions,
+            ),
+          ],
+        );
+      },
     ),
   );
 
@@ -2519,7 +2727,10 @@ class _DesktopDocRow extends StatelessWidget {
       onTap: onOpen,
       hoverColor: context.palette.well,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        padding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: context.palette.compact ? 7 : 14,
+        ),
         child: Row(
           children: [
             Expanded(

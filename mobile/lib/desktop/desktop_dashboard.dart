@@ -1,13 +1,16 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import '../bill.dart' show categoryLabel;
+import '../bill.dart' show canonicalCurrency, categoryLabel;
 import '../l10n.dart';
 
 import '../desk_style.dart';
 import 'desktop_api.dart';
 import 'desktop_models.dart';
 import 'desktop_monthly_export.dart' show monthlyMonthLabel;
+
+part 'desktop_modern_dashboard.dart';
 
 final _monthPattern = RegExp(r'^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])$');
 final _amountPattern = RegExp(r'^(-?)(\d{1,15})(?:\.(\d{1,2}))?$');
@@ -306,6 +309,8 @@ class DesktopDashboardPanel extends StatefulWidget {
   final ValueChanged<String> onOpenEntity;
   final ValueChanged<String> onOpenSource;
   final VoidCallback onOpenInbox;
+  final List<DesktopDoc> docs;
+  final Future<void> Function(int docId)? onOpenDocumentReview;
 
   const DesktopDashboardPanel({
     super.key,
@@ -317,6 +322,8 @@ class DesktopDashboardPanel extends StatefulWidget {
     required this.onOpenEntity,
     required this.onOpenSource,
     required this.onOpenInbox,
+    this.docs = const [],
+    this.onOpenDocumentReview,
   });
 
   @override
@@ -392,6 +399,43 @@ class _DesktopDashboardPanelState extends State<DesktopDashboardPanel> {
   @override
   Widget build(BuildContext context) {
     final data = _data;
+    if (context.palette.modern) {
+      if (data == null || _error.isNotEmpty) {
+        return _Card(
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _error.isEmpty ? tr('Loading overview…') : _error,
+                  key: Key(
+                    data == null ? 'dashboard-status' : 'dashboard-error',
+                  ),
+                  style: _error.isEmpty
+                      ? context.deskMeta
+                      : context.deskMeta.copyWith(
+                          color: context.palette.errorInk,
+                        ),
+                ),
+              ),
+              if (_error.isNotEmpty)
+                TextButton(onPressed: _reload, child: Text(tr('Retry'))),
+            ],
+          ),
+        );
+      }
+      return _ModernDashboard(
+        panel: widget,
+        data: data,
+        months: dashboardMonthOptions(dashboardCurrentMonth(), [
+          ..._listed,
+          widget.month,
+          data.month,
+        ]),
+        pickMonth: _pickMonth,
+        sources: _buildSources(data),
+        rankings: _buildRankings(data),
+      );
+    }
     if (data == null) {
       return _Card(
         child: Text(
@@ -647,49 +691,45 @@ class _DesktopDashboardPanelState extends State<DesktopDashboardPanel> {
             ),
             context.palette.rule,
             const SizedBox(height: 14),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final entities = _RankedList(
-                  title: tr('By company'),
-                  keyPrefix: 'dashboard-entity',
-                  items: data.byEntity,
-                  label: (item) =>
-                      item.key.isEmpty ? tr('Unassigned') : item.name,
-                  onTap: (item) => widget.onOpenEntity(item.key),
-                );
-                final categories = _RankedList(
-                  title: tr('By expense category'),
-                  keyPrefix: 'dashboard-category',
-                  items: data.byCategory,
-                  label: (item) => item.key.isEmpty
-                      ? tr('Uncategorized')
-                      : categoryLabel(item.name),
-                );
-                if (constraints.maxWidth < 520) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      entities,
-                      const SizedBox(height: 16),
-                      categories,
-                    ],
-                  );
-                }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: entities),
-                    const SizedBox(width: 20),
-                    Expanded(child: categories),
-                  ],
-                );
-              },
-            ),
+            _buildRankings(data),
           ],
         ],
       ),
     );
   }
+
+  Widget _buildRankings(DashboardData data) => LayoutBuilder(
+    builder: (context, constraints) {
+      final entities = _RankedList(
+        title: tr('By company'),
+        keyPrefix: 'dashboard-entity',
+        items: data.byEntity,
+        label: (item) => item.key.isEmpty ? tr('Unassigned') : item.name,
+        onTap: (item) => widget.onOpenEntity(item.key),
+      );
+      final categories = _RankedList(
+        title: tr('By expense category'),
+        keyPrefix: 'dashboard-category',
+        items: data.byCategory,
+        label: (item) =>
+            item.key.isEmpty ? tr('Uncategorized') : categoryLabel(item.name),
+      );
+      if (constraints.maxWidth < 520) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [entities, const SizedBox(height: 16), categories],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: entities),
+          const SizedBox(width: 20),
+          Expanded(child: categories),
+        ],
+      );
+    },
+  );
 
   Widget _buildTrend(DashboardData data) {
     final values = [
@@ -823,19 +863,21 @@ class _Card extends StatelessWidget {
   const _Card({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
-    decoration: BoxDecoration(
-      color: context.palette.paper,
-      border: Border(
-        top: BorderSide(color: context.palette.actionInk, width: 2),
-        left: BorderSide(color: context.palette.hairline),
-        right: BorderSide(color: context.palette.hairline),
-        bottom: BorderSide(color: context.palette.hairline),
-      ),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) => context.palette.modern
+      ? _ModernCard(child: child)
+      : Container(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+          decoration: BoxDecoration(
+            color: context.palette.paper,
+            border: Border(
+              top: BorderSide(color: context.palette.actionInk, width: 2),
+              left: BorderSide(color: context.palette.hairline),
+              right: BorderSide(color: context.palette.hairline),
+              bottom: BorderSide(color: context.palette.hairline),
+            ),
+          ),
+          child: child,
+        );
 }
 
 class _Fact extends StatelessWidget {
@@ -920,7 +962,9 @@ class _RankedList extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  dashboardMoney(items[i].currency, items[i].total),
+                  context.palette.modern && !_knownCurrency(items[i].currency)
+                      ? tr('Unknown currency')
+                      : dashboardMoney(items[i].currency, items[i].total),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,

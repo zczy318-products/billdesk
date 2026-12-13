@@ -3,6 +3,7 @@
 The model only proposes values. Each value must be found in the recognized text,
 and the reviewer still confirms it before anything is saved.
 """
+import hashlib
 import json
 import os
 import re
@@ -24,6 +25,7 @@ PROVIDERS = {
     "bailian": {"name": "阿里云百炼", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "qwen-plus"},
     "custom": {"name": "其他 OpenAI 兼容服务", "base_url": "", "model": ""},
 }
+VISION_DEFAULTS = {"bailian": "qwen3-vl-plus", "custom": ""}
 FILLABLE = ("supplier", "supplier_tax_id", "buyer", "buyer_tax_id", "date", "number", "item",
             "subtotal", "tax", "total", "currency", "category")
 MONEY_LABELS = {
@@ -52,6 +54,7 @@ class AiSettingsBody(BaseModel):
     provider: str = "bailian"
     base_url: str = ""
     model: str = ""
+    vision_model: str | None = None
     api_key: str | None = None
     enabled: bool = False
 
@@ -65,6 +68,10 @@ def ensure_schema(c):
         enabled INTEGER NOT NULL DEFAULT 0,
         updated TEXT NOT NULL DEFAULT ''
     )""")
+    if "vision_model" not in {row[1] for row in c.execute("PRAGMA table_info(ai_settings)")}:
+        c.execute("ALTER TABLE ai_settings ADD COLUMN vision_model TEXT NOT NULL DEFAULT ''")
+        c.execute("UPDATE ai_settings SET vision_model=? WHERE provider='bailian'",
+                  (VISION_DEFAULTS["bailian"],))
 
 
 def _normalize(text):
@@ -132,22 +139,35 @@ class AiAssist:
 
     def load_settings(self):
         with self.get_db() as c:
-            row = c.execute("SELECT provider, base_url, model, enabled FROM ai_settings WHERE id=1").fetchone()
+            row = c.execute("SELECT provider, base_url, model, vision_model, enabled FROM ai_settings WHERE id=1").fetchone()
         if row is None:
             preset = PROVIDERS["bailian"]
-            return {"provider": "bailian", "base_url": preset["base_url"], "model": preset["model"], "enabled": False}
+            return {"provider": "bailian", "base_url": preset["base_url"], "model": preset["model"],
+                    "vision_model": VISION_DEFAULTS["bailian"], "enabled": False}
         return {"provider": row["provider"], "base_url": row["base_url"], "model": row["model"],
-                "enabled": bool(row["enabled"])}
+                "vision_model": row["vision_model"], "enabled": bool(row["enabled"])}
 
     def public_settings(self):
         settings = self.load_settings()
         return {**settings, "has_api_key": bool(self.read_secret(settings["base_url"])),
-                "providers": [{"key": key, **value} for key, value in PROVIDERS.items()]}
+                "providers": [{"key": key, **value, "vision_model": VISION_DEFAULTS[key]}
+                              for key, value in PROVIDERS.items()]}
 
     def status(self):
         settings = self.load_settings()
         ready = settings["enabled"] and bool(self.read_secret(settings["base_url"]))
-        return {"enabled": ready, "label": self.label(settings) if ready else ""}
+        status = {"enabled": ready, "label": self.label(settings) if ready else ""}
+        if ready and settings["vision_model"]:
+            status["vision"] = self.vision_target(settings)
+        return status
+
+    @staticmethod
+    def vision_target(settings):
+        endpoint = check_base_url(settings["base_url"])
+        model = settings["vision_model"]
+        identity = json.dumps([settings["provider"], endpoint, model]).encode()
+        return {"host": urllib.parse.urlsplit(endpoint).netloc, "model": model,
+                "target": hashlib.sha256(identity).hexdigest()}
 
     @staticmethod
     def label(settings):
@@ -164,6 +184,12 @@ class AiAssist:
             raise AiError("请填写正确的模型名称，例如 qwen-plus")
         key = (body.api_key or "").strip()
         previous = self.load_settings()
+        if body.vision_model is None and previous["provider"] == body.provider:
+            vision_model = previous["vision_model"]
+        else:
+            vision_model = (body.vision_model or "").strip() or VISION_DEFAULTS[body.provider]
+        if vision_model and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}", vision_model):
+            raise AiError("vision_invalid_model")
         if key:
             if len(key) > 300 or any(ch.isspace() for ch in key):
                 raise AiError("API Key 格式不正确")
@@ -173,11 +199,12 @@ class AiAssist:
         if body.enabled and not (key or self.read_secret(base_url)):
             raise AiError("启用前请填写 API Key")
         with self.get_db() as c:
-            c.execute("""INSERT INTO ai_settings(id, provider, base_url, model, enabled, updated)
-                         VALUES (1, ?, ?, ?, ?, ?)
+            c.execute("""INSERT INTO ai_settings(id, provider, base_url, model, vision_model, enabled, updated)
+                         VALUES (1, ?, ?, ?, ?, ?, ?)
                          ON CONFLICT(id) DO UPDATE SET provider=excluded.provider, base_url=excluded.base_url,
-                         model=excluded.model, enabled=excluded.enabled, updated=excluded.updated""",
-                      (body.provider, base_url, model, int(body.enabled), self.now()))
+                         model=excluded.model, vision_model=excluded.vision_model,
+                         enabled=excluded.enabled, updated=excluded.updated""",
+                      (body.provider, base_url, model, vision_model, int(body.enabled), self.now()))
             if key:
                 self.write_secret(base_url, key)
         return self.public_settings()
@@ -202,13 +229,13 @@ class AiAssist:
         except ValueError:
             raise AiError("模型服务返回的内容无法解析") from None
 
-    def _complete(self, settings, messages):
+    def _complete(self, settings, messages, *, vision=False):
         key = self.read_secret(settings["base_url"])
         if not key:
             raise AiError("尚未配置 API Key")
-        payload = {"model": settings["model"], "messages": messages, "temperature": 0,
-                   "response_format": {"type": "json_object"}}
-        if settings["provider"] == "bailian":
+        payload = {"model": settings["vision_model" if vision else "model"], "messages": messages,
+                   "temperature": 0, "response_format": {"type": "json_object"}}
+        if settings["provider"] == "bailian" and not vision:
             payload["enable_thinking"] = False
         reply = self.opener(settings["base_url"] + "/chat/completions",
                             {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload)

@@ -19,6 +19,7 @@ SECURITY.md
 THIRD_PARTY_NOTICES.md
 agent_invoices.py
 ai_assist.py
+ai_vision.py
 aliyun_portal.py
 app.py
 browser/aliyun/detail.js
@@ -44,6 +45,7 @@ invoice_layout.py
 invoice_query.py
 ledger_backup.py
 mail_intake.py
+mail_links.py
 mobile/.gitignore
 mobile/.metadata
 mobile/README.md
@@ -141,12 +143,14 @@ mobile/lib/desktop/desktop_clients_panel.dart
 mobile/lib/desktop/desktop_dashboard.dart
 mobile/lib/desktop/desktop_links.dart
 mobile/lib/desktop/desktop_models.dart
+mobile/lib/desktop/desktop_modern_dashboard.dart
 mobile/lib/desktop/desktop_monthly_export.dart
 mobile/lib/desktop/desktop_platform.dart
 mobile/lib/desktop/desktop_preferences.dart
 mobile/lib/desktop/desktop_review_dialog.dart
 mobile/lib/desktop/desktop_rules.dart
 mobile/lib/desktop/desktop_settings.dart
+mobile/lib/desktop/desktop_shell.dart
 mobile/lib/desktop/desktop_sources.dart
 mobile/lib/desktop/desktop_updater.dart
 mobile/lib/incoming_intake.dart
@@ -204,10 +208,12 @@ mobile/test/client_maintenance_test.dart
 mobile/test/desk_invite_test.dart
 mobile/test/desk_segmented_button_test.dart
 mobile/test/desktop_ai_fill_test.dart
+mobile/test/desktop_appearance_test.dart
 mobile/test/desktop_batch_parity_test.dart
 mobile/test/desktop_client_scope_test.dart
 mobile/test/desktop_dashboard_test.dart
 mobile/test/desktop_mail_intake_test.dart
+mobile/test/desktop_modern_dashboard_test.dart
 mobile/test/desktop_monthly_export_test.dart
 mobile/test/desktop_odoo_vendor_bills_test.dart
 mobile/test/desktop_pre_erp_test.dart
@@ -264,6 +270,8 @@ setup_models.py
 static/ai.js
 static/aliyun.js
 static/app.js
+static/appearance.css
+static/appearance.js
 static/auth.js
 static/backups.js
 static/clients.js
@@ -282,6 +290,7 @@ static/rule_center.js
 static/sources.js
 static/style.css
 tests/ai.test.mjs
+tests/appearance.test.mjs
 tests/client_maintenance.test.mjs
 tests/clients.test.mjs
 tests/dashboard.test.mjs
@@ -306,6 +315,7 @@ tests/test_invoice_drop.py
 tests/test_invoice_layout.py
 tests/test_ledger_backup.py
 tests/test_mail_intake.py
+tests/test_mail_links.py
 tests/test_mobile_workflows.py
 tests/test_monthly_summary.py
 tests/test_odoo_real_edges.py

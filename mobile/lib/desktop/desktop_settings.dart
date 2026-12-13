@@ -15,6 +15,7 @@ import 'desktop_updater.dart';
 
 enum SettingsPage {
   general('General', Icons.tune),
+  appearance('Appearance', Icons.palette_outlined),
   connection('Workspace connection', Icons.lan_outlined),
   data('Data and backups', Icons.storage_outlined, admin: true),
   devices('Devices and sync', Icons.devices_outlined, admin: true),
@@ -27,6 +28,150 @@ enum SettingsPage {
   final IconData icon;
   final bool admin;
   const SettingsPage(this.title, this.icon, {this.admin = false});
+}
+
+class _ThemeSample extends StatelessWidget {
+  final DeskTone tone;
+  final bool selected;
+  final VoidCallback? onSelect;
+  const _ThemeSample({
+    required this.tone,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final active = context.palette;
+    final preview = DeskPalette(
+      tone == DeskTone.midnight || (active.tone == tone && active.dark),
+      active.appearance.copyWith(tone: tone),
+    );
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onSelect,
+        key: Key('appearance-${tone.name}'),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: selected ? active.actionInk : active.hairline,
+              width: 1.5,
+            ),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: SizedBox(
+                  height: 64,
+                  child: ColoredBox(
+                    color: preview.desk,
+                    child: Flex(
+                      direction: preview.modern
+                          ? Axis.horizontal
+                          : Axis.vertical,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ColoredBox(
+                          color: preview.modern ? preview.side : preview.paper,
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Align(
+                              widthFactor: 1,
+                              heightFactor: 1,
+                              alignment: Alignment.topLeft,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                color: preview.orange,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(5),
+                            child: ColoredBox(
+                              color: preview.paper,
+                              child: Padding(
+                                padding: const EdgeInsets.all(5),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      height: 4,
+                                      width: 26,
+                                      color: preview.ink,
+                                    ),
+                                    const Spacer(),
+                                    Expanded(
+                                      flex: 4,
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          for (final h in [
+                                            .44,
+                                            .68,
+                                            .54,
+                                            .82,
+                                            .7,
+                                            1.0,
+                                          ])
+                                            Expanded(
+                                              child: FractionallySizedBox(
+                                                heightFactor: h,
+                                                widthFactor: .64,
+                                                child: ColoredBox(
+                                                  color: preview.actionInk,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      tr(tone.label),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: active.ink,
+                      ),
+                    ),
+                  ),
+                  if (selected) ...[
+                    const SizedBox(width: 4),
+                    Icon(Icons.check_circle, size: 15, color: active.actionInk),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class DesktopSettings extends StatefulWidget {
@@ -56,6 +201,7 @@ class DesktopSettings extends StatefulWidget {
 
 class _DesktopSettingsState extends State<DesktopSettings> {
   late final pages = SettingsPage.values
+      .where((page) => page != SettingsPage.appearance || widget.user != null)
       .where((page) => !page.admin || widget.user?.isAdmin == true)
       .toList();
   late SettingsPage selected = pages.contains(widget.initialPage)
@@ -240,10 +386,149 @@ class _DesktopSettingsState extends State<DesktopSettings> {
     ),
   );
 
+  Widget _appearance() {
+    final colors = context.palette;
+    final current = colors.appearance;
+    const failure =
+        'Unable to save appearance. Check local storage and try again.';
+    void apply(DeskAppearanceSettings style, {ThemeMode? mode}) {
+      _save(() => selectAppearance(style, mode: mode), failure);
+    }
+
+    Widget label(String title) => Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 10),
+      child: Text(
+        title,
+        style: TextStyle(
+          color: colors.ink,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+    Widget choice(
+      String key,
+      bool value,
+      String a,
+      String b,
+      void Function(bool) change,
+    ) => SegmentedButton<bool>(
+      key: Key(key),
+      segments: [
+        ButtonSegment(value: false, label: Text(a)),
+        ButtonSegment(value: true, label: Text(b)),
+      ],
+      selected: {value},
+      onSelectionChanged: saving ? null : (v) => change(v.single),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          tr(
+            'Saved for your account on this device. Changes take effect immediately.',
+          ),
+          style: context.deskMeta,
+        ),
+        label(tr('Layout')),
+        choice(
+          'appearance-layout',
+          current.modern,
+          tr('Top navigation'),
+          tr('Modern sidebar'),
+          (v) => apply(current.copyWith(modern: v)),
+        ),
+        label(tr('Color theme')),
+        LayoutBuilder(
+          builder: (context, box) {
+            final columns = box.maxWidth >= 510 ? 4 : 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final tone in DeskTone.values)
+                  SizedBox(
+                    width: (box.maxWidth - 10 * (columns - 1)) / columns,
+                    child: _ThemeSample(
+                      tone: tone,
+                      selected: current.tone == tone,
+                      onSelect: saving
+                          ? null
+                          : () {
+                              final mode = tone == DeskTone.midnight
+                                  ? ThemeMode.dark
+                                  : desktopThemeMode.value;
+                              apply(current.copyWith(tone: tone), mode: mode);
+                            },
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        label(tr('Brightness')),
+        _brightness(),
+        label(tr('Information density')),
+        choice(
+          'appearance-density',
+          current.compact,
+          tr('Standard'),
+          tr('Compact'),
+          (v) => apply(current.copyWith(compact: v)),
+        ),
+        const SizedBox(height: 18),
+        colors.rule,
+        TextButton.icon(
+          key: const Key('appearance-reset'),
+          onPressed: saving
+              ? null
+              : () => _save(resetAccountAppearance, failure),
+          icon: const Icon(Icons.restart_alt, size: 19),
+          label: Text(tr('Restore appearance defaults')),
+        ),
+        if (saveError != null)
+          Text(tr(saveError!), style: TextStyle(color: colors.errorInk)),
+      ],
+    );
+  }
+
+  Widget _brightness() => ValueListenableBuilder<ThemeMode>(
+    valueListenable: desktopThemeMode,
+    builder: (_, mode, _) => SegmentedButton<ThemeMode>(
+      key: const Key('settings-theme'),
+      segments: [
+        ButtonSegment(
+          value: ThemeMode.system,
+          icon: const Icon(Icons.brightness_auto_outlined),
+          label: Text(tr('System')),
+        ),
+        ButtonSegment(
+          value: ThemeMode.light,
+          icon: const Icon(Icons.light_mode_outlined),
+          label: Text(tr('Light')),
+        ),
+        ButtonSegment(
+          value: ThemeMode.dark,
+          icon: const Icon(Icons.dark_mode_outlined),
+          label: Text(tr('Dark')),
+        ),
+      ],
+      selected: {mode},
+      onSelectionChanged: saving
+          ? null
+          : (modes) => _save(
+              () => selectDesktopTheme(modes.single),
+              'Unable to save appearance. Check local storage and try again.',
+            ),
+    ),
+  );
+
   List<Widget> _content(SettingsPage page) {
     final user = widget.user;
     final colors = context.palette;
     switch (page) {
+      case SettingsPage.appearance:
+        return [_appearance()];
       case SettingsPage.general:
         return [
           Text(
@@ -273,37 +558,19 @@ class _DesktopSettingsState extends State<DesktopSettings> {
             ),
           ),
           colors.rule,
-          _row(tr('Appearance'), ''),
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: desktopThemeMode,
-            builder: (_, mode, _) => SegmentedButton<ThemeMode>(
-              key: const Key('settings-theme'),
-              segments: [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  icon: const Icon(Icons.brightness_auto_outlined),
-                  label: Text(tr('System')),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  icon: const Icon(Icons.light_mode_outlined),
-                  label: Text(tr('Light')),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  icon: const Icon(Icons.dark_mode_outlined),
-                  label: Text(tr('Dark')),
-                ),
-              ],
-              selected: {mode},
-              onSelectionChanged: saving
-                  ? null
-                  : (modes) => _save(
-                      () => selectDesktopTheme(modes.single),
-                      'Unable to save appearance. Check local storage and try again.',
-                    ),
+          if (user == null) ...[
+            _row(tr('Appearance'), ''),
+            _brightness(),
+          ] else
+            ListTile(
+              title: Text(tr('Appearance')),
+              subtitle: Text(tr(colors.tone.label)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => setState(() {
+                selected = SettingsPage.appearance;
+                visited.add(selected);
+              }),
             ),
-          ),
           if (saveError != null)
             Text(tr(saveError!), style: TextStyle(color: colors.errorInk)),
           if (user != null) ...[

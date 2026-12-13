@@ -59,6 +59,8 @@ class WorkspaceUser {
   final String role;
   final bool active;
   final String createdAt;
+  final String appearanceId;
+  final bool modernDefault;
   final String? deactivatedAt;
   final String? lastLoginAt;
   final ClientScope clientScope;
@@ -68,6 +70,8 @@ class WorkspaceUser {
     required this.email,
     required this.role,
     this.active = true,
+    this.appearanceId = '',
+    this.modernDefault = false,
     this.createdAt = '',
     this.deactivatedAt,
     this.lastLoginAt,
@@ -81,6 +85,8 @@ class WorkspaceUser {
     email: json['email'] as String? ?? '',
     role: json['role'] as String? ?? 'member',
     active: json['active'] as bool? ?? true,
+    appearanceId: json['appearance_id'] as String? ?? '',
+    modernDefault: json['modern_default'] == true,
     createdAt: json['created_at'] as String? ?? '',
     deactivatedAt: json['deactivated_at'] as String?,
     lastLoginAt: json['last_login_at'] as String?,
@@ -980,7 +986,7 @@ String get mailOAuthNote => tr(
   'Microsoft 365 and Outlook require OAuth sign-in, which Billdesk does not currently support.',
 );
 String get mailLinkNote => tr(
-  'Downloading invoices from links in email messages, such as Baiwang Cloud notifications, is currently unsupported. Download and upload these invoices manually.',
+  'If no attachment is imported, Billdesk can download invoices from this mailbox’s trusted HTTPS hosts. Include redirect hosts too. For pages requiring sign-in, a code or scripts, download and upload manually.',
 );
 
 String mailPresetForHost(String host) {
@@ -1014,22 +1020,30 @@ String formatMailTime(String value) {
 int _int(Object? value, int fallback) =>
     value is int ? value : int.tryParse('${value ?? ''}') ?? fallback;
 
-/// Mailbox settings from `/api/mail/settings`. The auth code itself is never returned.
+/// The server only reports whether an authorization code is saved.
 class MailSettings {
+  final int id;
+  final String name;
   final String host;
   final int port;
   final String username;
   final String folder;
+  final String linkHosts;
+  final String linkSenders;
   final bool enabled;
   final int intervalMinutes;
   final int lookbackDays;
   final bool hasPassword;
 
   const MailSettings({
+    this.id = 0,
+    this.name = '',
     this.host = '',
     this.port = 993,
     this.username = '',
     this.folder = 'INBOX',
+    this.linkHosts = '',
+    this.linkSenders = '',
     this.enabled = false,
     this.intervalMinutes = 10,
     this.lookbackDays = 30,
@@ -1037,19 +1051,42 @@ class MailSettings {
   });
 
   factory MailSettings.fromJson(Map<String, dynamic> json) => MailSettings(
+    id: _int(json['id'], 0),
+    name: json['name'] as String? ?? '',
     host: json['host'] as String? ?? '',
     port: _int(json['port'], 993),
     username: json['username'] as String? ?? '',
     folder: json['folder'] as String? ?? 'INBOX',
+    linkHosts: json['link_hosts'] as String? ?? '',
+    linkSenders: json['link_senders'] as String? ?? '',
     enabled: json['enabled'] == true,
     intervalMinutes: _int(json['interval_minutes'], 10),
     lookbackDays: _int(json['lookback_days'], 30),
     hasPassword: json['has_password'] == true,
   );
+
+  String get label => name.isEmpty ? username : name;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'host': host,
+    'port': port,
+    'username': username,
+    'folder': folder,
+    if (linkHosts.isNotEmpty) 'link_hosts': linkHosts,
+    if (linkSenders.isNotEmpty) 'link_senders': linkSenders,
+    'enabled': enabled,
+    'interval_minutes': intervalMinutes,
+    'lookback_days': lookbackDays,
+  };
 }
 
-/// Outcome counts of one mailbox sync.
+/// A single fetch or the aggregate with one result per mailbox.
 class MailSyncResult {
+  final int id;
+  final String error;
+  final int failedAccounts;
+  final List<MailSyncResult> results;
   final int messages;
   final int imported;
   final int duplicate;
@@ -1058,6 +1095,10 @@ class MailSyncResult {
   final bool more;
 
   const MailSyncResult({
+    this.id = 0,
+    this.error = '',
+    this.failedAccounts = 0,
+    this.results = const [],
     this.messages = 0,
     this.imported = 0,
     this.duplicate = 0,
@@ -1067,6 +1108,13 @@ class MailSyncResult {
   });
 
   factory MailSyncResult.fromJson(Map<String, dynamic> json) => MailSyncResult(
+    id: _int(json['id'], 0),
+    error: json['error'] as String? ?? '',
+    failedAccounts: _int(json['failed_accounts'], 0),
+    results: (json['results'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(MailSyncResult.fromJson)
+        .toList(),
     messages: _int(json['messages'], 0),
     imported: _int(json['imported'], 0),
     duplicate: _int(json['duplicate'], 0),
@@ -1076,6 +1124,17 @@ class MailSyncResult {
   );
 
   String get summary {
+    if (error.isNotEmpty) return error;
+    if (failedAccounts > 0) {
+      final failures = tr('Mailboxes that failed to sync: {0}.', [
+        failedAccounts,
+      ]);
+      return messages == 0 ? failures : '$counts $failures';
+    }
+    return counts;
+  }
+
+  String get counts {
     if (messages == 0) return tr('No new emails.');
     final parts = [
       if (imported > 0) tr('Sent for review: {0}', [imported]),
@@ -1093,6 +1152,8 @@ class MailSyncResult {
 
 /// One attachment decision from the mailbox intake log.
 class MailLogEntry {
+  final int accountId;
+  final String mailbox;
   final int id;
   final String created;
   final String sent;
@@ -1104,6 +1165,8 @@ class MailLogEntry {
   final int? doc;
 
   const MailLogEntry({
+    this.accountId = 0,
+    this.mailbox = '',
     required this.id,
     this.created = '',
     this.sent = '',
@@ -1116,6 +1179,8 @@ class MailLogEntry {
   });
 
   factory MailLogEntry.fromJson(Map<String, dynamic> json) => MailLogEntry(
+    accountId: _int(json['account_id'], 0),
+    mailbox: json['mailbox'] as String? ?? '',
     id: _int(json['id'], 0),
     created: json['created'] as String? ?? '',
     sent: json['sent'] as String? ?? '',
@@ -1133,6 +1198,10 @@ class MailLogEntry {
 
 /// Mailbox intake status from `/api/mail/status`, visible to every member.
 class MailStatus {
+  final int id;
+  final String name;
+  // Older servers omit accounts. An empty list supports creating the first mailbox.
+  final List<MailStatus>? accounts;
   final bool configured;
   final bool enabled;
   final String address;
@@ -1146,6 +1215,9 @@ class MailStatus {
   final List<MailLogEntry> log;
 
   const MailStatus({
+    this.id = 0,
+    this.name = '',
+    this.accounts,
     this.configured = false,
     this.enabled = false,
     this.address = '',
@@ -1160,6 +1232,12 @@ class MailStatus {
   });
 
   factory MailStatus.fromJson(Map<String, dynamic> json) => MailStatus(
+    id: _int(json['id'], 0),
+    name: json['name'] as String? ?? '',
+    accounts: (json['accounts'] as List?)
+        ?.cast<Map<String, dynamic>>()
+        .map(MailStatus.fromJson)
+        .toList(),
     configured: json['configured'] == true,
     enabled: json['enabled'] == true,
     address: json['address'] as String? ?? '',
@@ -1178,14 +1256,23 @@ class MailStatus {
         .toList(),
   );
 
+  String get label => name.isEmpty ? address : name;
+
+  String get schedule => [
+    enabled
+        ? tr('Sync every {0} minutes', [intervalMinutes])
+        : tr('Automatic sync off'),
+    if (lastSync.isNotEmpty) tr('Last sync: {0}', [formatMailTime(lastSync)]),
+  ].join(' · ');
+
   String get line {
     if (!configured) return tr('No invoice mailbox configured.');
     return [
-      tr('Invoice mailbox: {0}', [address]),
-      enabled
-          ? tr('Sync every {0} minutes', [intervalMinutes])
-          : tr('Automatic sync off'),
-      if (lastSync.isNotEmpty) tr('Last sync: {0}', [formatMailTime(lastSync)]),
+      tr('Invoice mailbox: {0}', [
+        name.isEmpty || name == address ? address : '$name · $address',
+      ]),
+      if (id > 0 && folder != 'INBOX') folder,
+      schedule,
     ].join(' · ');
   }
 }
@@ -1233,12 +1320,14 @@ class AiProvider {
   final String name;
   final String baseUrl;
   final String model;
+  final String visionModel;
 
   const AiProvider({
     required this.key,
     required this.name,
     this.baseUrl = '',
     this.model = '',
+    this.visionModel = '',
   });
 
   factory AiProvider.fromJson(Map<String, dynamic> json) => AiProvider(
@@ -1246,6 +1335,7 @@ class AiProvider {
     name: json['name'] as String? ?? '',
     baseUrl: json['base_url'] as String? ?? '',
     model: json['model'] as String? ?? '',
+    visionModel: json['vision_model'] as String? ?? '',
   );
 }
 
@@ -1254,6 +1344,7 @@ class AiSettings {
   final String provider;
   final String baseUrl;
   final String model;
+  final String visionModel;
   final bool enabled;
   final bool hasApiKey;
   final List<AiProvider> providers;
@@ -1262,6 +1353,7 @@ class AiSettings {
     this.provider = 'bailian',
     this.baseUrl = '',
     this.model = '',
+    this.visionModel = '',
     this.enabled = false,
     this.hasApiKey = false,
     this.providers = const [],
@@ -1271,6 +1363,7 @@ class AiSettings {
     provider: json['provider'] as String? ?? 'bailian',
     baseUrl: json['base_url'] as String? ?? '',
     model: json['model'] as String? ?? '',
+    visionModel: json['vision_model'] as String? ?? '',
     enabled: json['enabled'] == true,
     hasApiKey: json['has_api_key'] == true,
     providers: (json['providers'] as List? ?? const [])
@@ -1284,15 +1377,55 @@ class AiSettings {
 class AiStatus {
   final bool enabled;
   final String label;
+  final VisionTarget? vision;
 
-  const AiStatus({this.enabled = false, this.label = ''});
+  const AiStatus({this.enabled = false, this.label = '', this.vision});
 
   static const off = AiStatus();
 
   factory AiStatus.fromJson(Map<String, dynamic> json) => AiStatus(
     enabled: json['enabled'] == true,
     label: json['label'] as String? ?? '',
+    vision: VisionTarget.fromJson(json['vision']),
   );
+}
+
+class VisionTarget {
+  final String host;
+  final String model;
+  final String target;
+
+  const VisionTarget(this.host, this.model, this.target);
+
+  static VisionTarget? fromJson(Object? value) {
+    if (value case {
+      'host': String host,
+      'model': String model,
+      'target': String target,
+    }) {
+      if (host.isNotEmpty && model.isNotEmpty && target.isNotEmpty) {
+        return VisionTarget(host, model, target);
+      }
+    }
+    return null;
+  }
+}
+
+class VisionComparison {
+  final String field;
+  final String ocr;
+  final String vision;
+  final bool different;
+
+  const VisionComparison(this.field, this.ocr, this.vision, this.different);
+
+  factory VisionComparison.fromJson(Map<String, dynamic> json) =>
+      VisionComparison(
+        json['field'] as String,
+        json['ocr'] as String,
+        json['vision'] as String,
+        json['different'] == true,
+      );
 }
 
 /// Model proposals for blank fields. Nothing is saved by the server.

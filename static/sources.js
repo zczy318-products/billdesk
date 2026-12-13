@@ -2,7 +2,7 @@ import { aliyunRecord } from "./messages.js";
 import { t } from "./i18n.js";
 import { initAliyun } from "./aliyun.js?v=20261212-languages";
 import { initIntake } from "./intake.js?v=20261212-languages";
-import { initMail } from "./mail.js?v=20261212-languages";
+import { initMail } from "./mail.js?v=20261213-invoice-links";
 
 export function initSources(services, { chooseFiles, connectPhone }) {
   const { $, element } = services;

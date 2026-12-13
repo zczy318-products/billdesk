@@ -56,20 +56,135 @@ const _light = (
   orange: orange,
 );
 
-class DeskPalette {
-  final bool dark;
-  const DeskPalette(this.dark);
+enum DeskTone {
+  classic('Classic'),
+  jade('Jade'),
+  indigo('Indigo'),
+  midnight('Midnight');
 
-  Color get desk => dark ? const Color(0xFF171917) : _light.desk;
-  Color get paper => dark ? const Color(0xFF232623) : _light.paper;
-  Color get well => dark ? const Color(0xFF303430) : _light.well;
-  Color get ink => dark ? const Color(0xFFF1F2ED) : _light.ink;
-  Color get secondaryInk =>
-      dark ? const Color(0xFFB8BDB5) : _light.secondaryInk;
-  Color get actionInk => dark ? const Color(0xFFE0E5D7) : _light.actionInk;
-  Color get onActionInk => dark ? const Color(0xFF20241E) : _light.onActionInk;
-  Color get hairline => dark ? const Color(0xFF4D534B) : _light.hairline;
+  final String label;
+  const DeskTone(this.label);
+}
+
+@immutable
+class DeskAppearanceSettings {
+  final DeskTone tone;
+  final bool modern, compact;
+  const DeskAppearanceSettings({
+    this.tone = DeskTone.classic,
+    this.modern = false,
+    this.compact = false,
+  });
+  static const jade = DeskAppearanceSettings(tone: DeskTone.jade, modern: true);
+  DeskAppearanceSettings copyWith({
+    DeskTone? tone,
+    bool? modern,
+    bool? compact,
+  }) => DeskAppearanceSettings(
+    tone: tone ?? this.tone,
+    modern: modern ?? this.modern,
+    compact: compact ?? this.compact,
+  );
+}
+
+@immutable
+class DeskPalette extends ThemeExtension<DeskPalette> {
+  final bool dark;
+  final DeskAppearanceSettings appearance;
+  const DeskPalette(
+    this.dark, [
+    this.appearance = const DeskAppearanceSettings(),
+  ]);
+  bool get compact => appearance.compact;
+  bool get modern => appearance.modern;
+  DeskTone get tone => appearance.tone;
+  bool get classic => tone == DeskTone.classic;
+  bool get _blue => tone == DeskTone.indigo;
+  bool get _night => tone == DeskTone.midnight;
+
+  Color get desk => classic
+      ? (dark ? const Color(0xFF171917) : _light.desk)
+      : dark
+      ? Color(
+          _blue
+              ? 0xFF101727
+              : _night
+              ? 0xFF10191F
+              : 0xFF0F1D1D,
+        )
+      : Color(
+          _blue
+              ? 0xFFF2F4F9
+              : _night
+              ? 0xFFF0F4F6
+              : 0xFFF5F8F8,
+        );
+  Color get paper => dark
+      ? Color(
+          classic
+              ? 0xFF232623
+              : _blue
+              ? 0xFF1C263C
+              : _night
+              ? 0xFF1B272E
+              : 0xFF192B2A,
+        )
+      : _light.paper;
+  Color get well => classic
+      ? (dark ? const Color(0xFF303430) : _light.well)
+      : Color.alphaBlend(
+          actionInk.withValues(alpha: dark ? 0.09 : .045),
+          paper,
+        );
+  Color get ink => classic
+      ? (dark ? const Color(0xFFF1F2ED) : _light.ink)
+      : dark
+      ? const Color(0xFFECF3F4)
+      : Color(_blue ? 0xFF172741 : 0xFF152B31);
+  Color get secondaryInk => classic
+      ? (dark ? const Color(0xFFB8BDB5) : _light.secondaryInk)
+      : dark
+      ? const Color(0xFFB0C2CA)
+      : Color(_blue ? 0xFF53627A : 0xFF546970);
+  Color get actionInk => switch (tone) {
+    DeskTone.classic => dark ? const Color(0xFFE0E5D7) : _light.actionInk,
+    DeskTone.jade => dark ? const Color(0xFF6ADCB7) : const Color(0xFF087968),
+    DeskTone.indigo => dark ? const Color(0xFFA1BCFF) : const Color(0xFF3459B2),
+    DeskTone.midnight =>
+      dark ? const Color(0xFF62D8D0) : const Color(0xFF106776),
+  };
+  Color get onActionInk => dark
+      ? Color(classic ? 0xFF20241E : 0xFF0E2026)
+      : classic
+      ? _light.onActionInk
+      : Colors.white;
+  Color get hairline => classic
+      ? (dark ? const Color(0xFF4D534B) : _light.hairline)
+      : Color.alphaBlend(ink.withValues(alpha: dark ? 0.16 : .12), paper);
+  Color get side => _blue
+      ? Color(dark ? 0xFF151F33 : 0xFF1C2B47)
+      : _night
+      ? const Color(0xFF141F26)
+      : classic
+      ? well
+      : dark
+      ? const Color(0xFF142423)
+      : const Color(0xFFECF3F2);
+  Color get sideInk => _blue || _night ? const Color(0xFFD2DFEE) : secondaryInk;
+  Color get sideAccent => _blue
+      ? Colors.white
+      : _night
+      ? const Color(0xFF72E2CE)
+      : actionInk;
+  Color get sideSelection =>
+      Color.alphaBlend(sideAccent.withValues(alpha: .12), side);
   Color get orange => dark ? const Color(0xFFFF935C) : _light.orange;
+  @override
+  DeskPalette copyWith({bool? dark, DeskAppearanceSettings? appearance}) =>
+      DeskPalette(dark ?? this.dark, appearance ?? this.appearance);
+  @override
+  DeskPalette lerp(DeskPalette? other, double t) =>
+      t < .5 ? this : other ?? this;
   Color get errorInk =>
       dark ? const Color(0xFFFFADA1) : const Color(0xFF963A2D);
   Color get errorSurface =>
@@ -82,21 +197,34 @@ class DeskPalette {
 }
 
 extension DeskAppearance on BuildContext {
-  DeskPalette get palette => Theme.of(this).brightness == Brightness.dark
-      ? const DeskPalette(true)
-      : const DeskPalette(false);
+  DeskPalette get palette =>
+      Theme.of(this).extension<DeskPalette>() ??
+      DeskPalette(Theme.of(this).brightness == Brightness.dark);
   TextStyle get deskTitle => titleStyle.copyWith(color: palette.ink);
   TextStyle get deskSection => sectionStyle.copyWith(color: palette.ink);
   TextStyle get deskMeta => metaStyle.copyWith(color: palette.secondaryInk);
-  TextStyle get deskFigure => figureStyle.copyWith(color: palette.ink);
+  TextStyle get deskFigure => palette.modern
+      ? TextStyle(
+          color: palette.ink,
+          fontWeight: FontWeight.w600,
+          height: 1.1,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        )
+      : figureStyle.copyWith(color: palette.ink);
 }
 
-ThemeData deskTheme({bool dark = false}) {
-  final c = DeskPalette(dark);
+ThemeData deskTheme({
+  bool dark = false,
+  DeskAppearanceSettings appearance = const DeskAppearanceSettings(),
+}) {
+  final c = DeskPalette(dark, appearance);
+  final shape = c.modern
+      ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
+      : controlShape;
   final scheme = (dark ? const ColorScheme.dark() : const ColorScheme.light())
       .copyWith(
-        primary: c.ink,
-        onPrimary: c.paper,
+        primary: c.classic ? c.ink : c.actionInk,
+        onPrimary: c.classic ? c.paper : c.onActionInk,
         secondary: c.ink,
         surface: c.paper,
         onSurface: c.ink,
@@ -109,6 +237,25 @@ ThemeData deskTheme({bool dark = false}) {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
+    extensions: [c],
+    visualDensity: c.compact
+        ? const VisualDensity(horizontal: -2, vertical: -3)
+        : c.modern
+        ? VisualDensity.standard
+        : VisualDensity.adaptivePlatformDensity,
+    dataTableTheme: DataTableThemeData(
+      dataRowMinHeight: c.compact ? 36 : null,
+      headingRowHeight: c.compact ? 40 : null,
+    ),
+    listTileTheme: ListTileThemeData(dense: c.compact ? true : null),
+    outlinedButtonTheme: c.modern
+        ? OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              shape: shape,
+              side: BorderSide(color: c.hairline),
+            ),
+          )
+        : null,
     scaffoldBackgroundColor: c.desk,
     dividerColor: c.hairline,
     appBarTheme: AppBarTheme(
@@ -131,18 +278,31 @@ ThemeData deskTheme({bool dark = false}) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        shape: controlShape,
+        shape: shape,
         backgroundColor: c.actionInk,
         foregroundColor: c.onActionInk,
-        minimumSize: const Size(48, 50),
+        minimumSize: Size(
+          48,
+          c.compact
+              ? 36
+              : c.modern
+              ? 40
+              : 50,
+        ),
         tapTargetSize: MaterialTapTargetSize.padded,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        padding: EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: c.compact ? 6 : 10,
+        ),
+        textStyle: TextStyle(
+          fontSize: c.modern ? 14 : 17,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        shape: controlShape,
+        shape: shape,
         foregroundColor: c.ink,
         minimumSize: const Size(48, 48),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
@@ -170,7 +330,7 @@ ThemeData deskTheme({bool dark = false}) {
         ),
       ),
     ),
-    popupMenuTheme: PopupMenuThemeData(color: c.paper, shape: controlShape),
+    popupMenuTheme: PopupMenuThemeData(color: c.paper, shape: shape),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: c.ink,
       linearTrackColor: c.hairline,

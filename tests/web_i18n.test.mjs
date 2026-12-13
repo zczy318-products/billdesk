@@ -65,7 +65,7 @@ test("English dynamic modules preserve protocol values, user text and interpolat
   const clients = await import("../static/clients.js");
   const { scopeSummary } = await import("../static/members.js");
   const { monthLabel } = await import("../static/monthly.js");
-  const { syncSummary } = await import("../static/mail.js");
+  const { mailResultText, syncSummary } = await import("../static/mail.js");
   const { shortMonth, monthChange } = await import("../static/dashboard.js");
   const name = `${messages.save[0]} {0} $& <b>`;
   assert.equal(clients.clientLabel({ name }), name);
@@ -82,6 +82,16 @@ test("English dynamic modules preserve protocol values, user text and interpolat
   assert.equal(shortMonth("2026-03"), "Mar");
   assert.equal(monthChange({ total: "1" }, []), "No comparable amount last month");
   assert.equal(syncSummary({ messages: 1, imported: 1 }), "Checked 1 message: 1 awaiting review.");
+  assert.equal(syncSummary({ messages: 0, failed_accounts: 1 }), "Fetch failed for 1 mailbox.");
+  assert.equal(syncSummary({ messages: 3, failed_accounts: 2 }), "Checked 3 messages. Fetch failed for 2 mailboxes.");
+  assert.match(english.t("confirmDeleteMailbox", name), /Imported documents will be kept/);
+  assert.ok(english.t("confirmDeleteMailbox", name).includes(name));
+  for (const [reason, translated] of Object.entries(serverMessages).filter(([, text]) => /mailbox|attachment/i.test(text))) {
+    assert.equal(mailResultText({ result: "failed", reason }), english.t("failureReason", translated));
+    assert.doesNotMatch(translated, /\p{Script=Han}/u);
+  }
+  const reason = initial.t("mailFolderMissing", name);
+  assert.equal(mailResultText({ result: "failed", reason }), english.t("failureReason", english.t("mailFolderMissing", name)));
 });
 
 test("classification translates fixed explanations while keeping quoted evidence literal", () => {

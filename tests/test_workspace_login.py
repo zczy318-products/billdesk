@@ -115,6 +115,31 @@ class WorkspaceLoginTest(unittest.TestCase):
         self.assertIn(member.post("/api/auth/login", json={"email": email, "password": password}).status_code, (401, 403))
         self.assertEqual(self.web.get("/api/docs").status_code, 200)
 
+    def test_appearance_profiles_distinguish_new_accounts_from_upgrades(self):
+        import workspace_auth
+
+        owner = self.web.post('/api/auth/setup', json=admin_setup_payload(self.data)).json()['user']
+        self.assertTrue(owner['modern_default'])
+        self.assertEqual(owner, self.web.get('/api/auth/status').json()['user'])
+        # Re-open the populated account table as it existed before this migration.
+        with service.db() as conn:
+            conn.execute('ALTER TABLE users DROP COLUMN modern_default')
+            workspace_auth.init_auth_schema(conn)
+            workspace_auth.init_auth_schema(conn)
+        upgraded = self.web.get('/api/auth/status').json()['user']
+        self.assertFalse(upgraded['modern_default'])
+        self.assertEqual(upgraded['appearance_id'], owner['appearance_id'])
+        invite = self.web.post('/api/admin/invites', json={'email': 'new@ledger.example.test'}).json()
+        self.web.post('/api/auth/logout').raise_for_status()
+        member = self.web.post('/api/auth/invite/activate', json={
+            'token': invite['token'], 'password': ADMIN_PASSWORD}).json()['user']
+        self.assertTrue(member['modern_default'])
+        self.assertNotEqual(member['appearance_id'], owner['appearance_id'])
+        self.web.post('/api/auth/logout').raise_for_status()
+        self.assertIsNone(self.web.get('/api/auth/status').json()['user'])
+        login = self.web.post('/api/auth/login', json={'email': ADMIN_EMAIL, 'password': ADMIN_PASSWORD})
+        self.assertEqual(login.json()['user'], upgraded)
+
     def test_office_desk_uses_configured_https_address(self):
         origin = "https://ledger.example.test:8878"
         with patch.object(service.app.state, "web_origin", origin, create=True):

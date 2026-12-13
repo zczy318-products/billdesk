@@ -204,6 +204,10 @@ def init_auth_schema(conn) -> None:
     )
     conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)")
     user_cols = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    if "modern_default" not in user_cols:
+        # Freeze the upgrade cohort. Later signups and invites inherit the new layout.
+        conn.execute("ALTER TABLE users ADD COLUMN modern_default INTEGER NOT NULL DEFAULT 1")
+        conn.execute("UPDATE users SET modern_default=0")
     if "client_scope" not in user_cols:
         conn.execute("ALTER TABLE users ADD COLUMN client_scope TEXT NOT NULL DEFAULT 'all'")
     if "include_unassigned" not in user_cols:
@@ -379,7 +383,10 @@ def serialize_user(row) -> dict:
 
 
 def serialize_session_user(row) -> dict:
+    identity = json.dumps([row["id"], row["email"], row["created_at"]]).encode()
     return {
+        "appearance_id": hashlib.sha256(identity).hexdigest(),
+        "modern_default": bool(row["modern_default"]),
         "id": row["id"],
         "email": row["email"],
         "role": row["role"],
@@ -486,7 +493,7 @@ class WorkspaceAuth:
             return None
         digest = token_hash(raw_cookie)
         row = conn.execute(
-            """SELECT u.id, u.email, u.role, u.active, s.expires_at
+            """SELECT u.id, u.email, u.role, u.active, u.created_at, u.modern_default, s.expires_at
                FROM sessions s
                JOIN users u ON u.id = s.user_id
                WHERE s.token_hash = ?""",
@@ -610,7 +617,7 @@ class WorkspaceAuth:
                 user_id = res.lastrowid
                 raw_token = self._create_session(conn, user_id, request.cookies.get(SESSION_COOKIE))
                 user = serialize_session_user(
-                    conn.execute("SELECT id, email, role FROM users WHERE id=?", (user_id,)).fetchone()
+                    conn.execute("SELECT id, email, role, created_at, modern_default FROM users WHERE id=?", (user_id,)).fetchone()
                 )
 
             remove_bootstrap_token(data_dir)
@@ -661,7 +668,7 @@ class WorkspaceAuth:
             with self.get_db() as conn:
                 conn.execute("BEGIN IMMEDIATE")
                 fresh = conn.execute(
-                    "SELECT id, email, role, active FROM users WHERE id=?",
+                    "SELECT id, email, role, active, created_at, modern_default FROM users WHERE id=?",
                     (row["id"],),
                 ).fetchone()
                 if fresh is None or fresh["active"] != 1:
@@ -781,7 +788,7 @@ class WorkspaceAuth:
                 raw_session = self._create_session(conn, user_id, request.cookies.get(SESSION_COOKIE))
                 domain = self._workspace_domain(conn) or ""
                 user = serialize_session_user(
-                    conn.execute("SELECT id, email, role FROM users WHERE id=?", (user_id,)).fetchone()
+                    conn.execute("SELECT id, email, role, created_at, modern_default FROM users WHERE id=?", (user_id,)).fetchone()
                 )
 
             limiter.clear(f"invite:{ip}")

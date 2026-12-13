@@ -121,18 +121,35 @@ class BackupTest(unittest.TestCase):
     def test_legacy_snapshot_without_new_tables(self):
         self.seed()
         with service.db() as conn:
-            for table in ('default_companies', 'document_links'):
+            for table in ('default_companies', 'document_links', 'mail_sources'):
                 conn.execute(f'DROP TABLE {table}')
         ident = self.manual()
         with service.db() as conn:
             conn.execute('CREATE TABLE default_companies (user_id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL)')
             service.document_links.ensure_schema(conn)
+            service.mail_intake.ensure_schema(conn)
             conn.execute('INSERT INTO default_companies VALUES (1,1)')
             conn.execute("INSERT INTO document_links VALUES (1,2,'linked',1)")
         self.restore(ident).raise_for_status()
         self.assertEqual(self.rows('SELECT * FROM default_companies'), [])
         self.assertEqual(self.rows('SELECT * FROM document_links'), [])
         self.assertEqual(self.rows('SELECT id FROM docs ORDER BY id'), [(1,), (2,)])
+
+    def test_mail_history_restore_keeps_current_accounts_and_credentials(self):
+        payload = dict(host='imap.example.test', username='one', password='test-app-code')
+        self.web.post('/api/mail/accounts', json=payload).raise_for_status()
+        with service.db() as conn:
+            conn.execute("INSERT INTO mail_log(id,created,result) VALUES(1,'old','skipped')")
+            conn.execute("INSERT INTO mail_sources VALUES(1,1,'one')")
+        original = self.manual()
+        self.web.delete('/api/mail/accounts/1').raise_for_status()
+        self.web.post('/api/mail/accounts', json={**payload, 'username': 'two'}).raise_for_status()
+        self.restore(original).raise_for_status()
+        status = self.web.get('/api/mail/status').json()
+        self.assertEqual(status['log'][0]['mailbox'], 'one')
+        self.assertEqual(status['accounts'][0]['address'], 'two')
+        self.assertTrue(status['accounts'][0]['configured'])
+        self.assertFalse(status['accounts'][0]['log'])
 
     def test_private_storage_and_tampered_backup(self):
         self.seed()

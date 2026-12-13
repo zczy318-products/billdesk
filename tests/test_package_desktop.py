@@ -101,7 +101,7 @@ with TestClient(app.app, base_url='http://127.0.0.1') as client:
             )
             self.assertEqual(dest, win_bundle / "backend")
             self.assertTrue((dest / "serve.py").is_file())
-            for name in ("ai_assist.py", "document_links.py", "rule_center.py", "ledger_backup.py"):
+            for name in ("ai_assist.py", "ai_vision.py", "mail_links.py", "document_links.py", "rule_center.py", "ledger_backup.py"):
                 self.assertTrue((dest / name).is_file())
             self.assertTrue((dest / "dashboard.py").is_file())
             self.assertTrue((dest / "odoo_vendor_bills.py").is_file())

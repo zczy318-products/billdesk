@@ -74,7 +74,7 @@ class Dashboard:
                 ]}
                 for key in (shift_month(month, offset) for offset in range(1 - TREND_MONTHS, 1))
             ],
-            "sources": self.sources(rows),
+            "sources": self.sources(rows, scope),
         }
 
     def todo(self, scope, rows):
@@ -139,7 +139,7 @@ class Dashboard:
             "by_category": by_category,
         }
 
-    def sources(self, rows):
+    def sources(self, rows, scope=None):
         """Plain status per intake source. Times come only from invoices the caller can see."""
         latest = {}
         for row in rows:
@@ -147,7 +147,7 @@ class Dashboard:
             if created > latest.get(origin, ""):
                 latest[origin] = created
 
-        status = self.mail_status()
+        status = self.mail_status() if scope is None else self.mail_status(scope)
         last = status.get("last_attempt") or status.get("last_sync") or ""
         if not status.get("configured"):
             mail = (False, None, "管理员还没有配置收票邮箱")
@@ -180,6 +180,5 @@ def register_routes(app, member_scope, service_text, dashboard):
         data = dashboard.build(scope, month)
         for source in data["sources"]:
             source["name"] = service_text(request, source["name"])
-            if source["ok"] is not False or source["key"] != "mail":
-                source["message"] = service_text(request, source["message"])
+            source["message"] = service_text(request, source["message"])
         return data

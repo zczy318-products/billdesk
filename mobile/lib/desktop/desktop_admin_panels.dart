@@ -659,6 +659,7 @@ class _DesktopAiSettingsCardState extends State<DesktopAiSettingsCard> {
   ValueGetter<String>? _message;
   final _baseUrl = TextEditingController();
   final _model = TextEditingController();
+  final _visionModel = TextEditingController();
   final _apiKey = TextEditingController();
 
   @override
@@ -671,6 +672,7 @@ class _DesktopAiSettingsCardState extends State<DesktopAiSettingsCard> {
   void dispose() {
     _baseUrl.dispose();
     _model.dispose();
+    _visionModel.dispose();
     _apiKey.dispose();
     super.dispose();
   }
@@ -683,6 +685,7 @@ class _DesktopAiSettingsCardState extends State<DesktopAiSettingsCard> {
       _provider = settings.provider;
       _baseUrl.text = settings.baseUrl;
       _model.text = settings.model;
+      _visionModel.text = settings.visionModel;
       _apiKey.clear();
       _enabled = settings.enabled;
     });
@@ -719,6 +722,7 @@ class _DesktopAiSettingsCardState extends State<DesktopAiSettingsCard> {
         provider: _provider,
         baseUrl: _baseUrl.text,
         model: _model.text,
+        visionModel: _visionModel.text,
         apiKey: _apiKey.text,
         enabled: _enabled,
       );
@@ -726,7 +730,13 @@ class _DesktopAiSettingsCardState extends State<DesktopAiSettingsCard> {
       _fill(saved);
       setState(() => _message = () => tr('Saved.'));
     } on DesktopApiException catch (err) {
-      if (_stillValid(startEpoch)) setState(() => _message = () => err.message);
+      if (_stillValid(startEpoch)) {
+        setState(
+          () => _message = () => err.message == 'vision_invalid_model'
+              ? tr('Enter a valid vision model name, such as qwen3-vl-plus.')
+              : err.message,
+        );
+      }
     }
   });
 
@@ -850,12 +860,14 @@ class _DesktopAiSettingsCardState extends State<DesktopAiSettingsCard> {
                             _provider = value;
                             _baseUrl.text = preset.baseUrl;
                             _model.text = preset.model;
+                            _visionModel.text = preset.visionModel;
                           });
                         },
                 ),
               ),
               _field('ai-base-url', tr('API endpoint'), _baseUrl),
               _field('ai-model', tr('Model'), _model, helper: aiModelHint),
+              _field('ai-vision-model', tr('Vision model'), _visionModel),
               _field(
                 'ai-api-key',
                 'API Key',
@@ -889,6 +901,13 @@ class _DesktopAiSettingsCardState extends State<DesktopAiSettingsCard> {
           Text(aiKeyNote, style: context.deskMeta),
           SizedBox(height: 4),
           Text(aiPrivacyNote, style: context.deskMeta),
+          const SizedBox(height: 4),
+          Text(
+            tr(
+              'With AI fill enabled, reviewers can confirm sending invoice images for a separate check. Supports images and PDFs up to 5 pages. Custom providers require a vision model.',
+            ),
+            style: context.deskMeta,
+          ),
           const SizedBox(height: 14),
           Row(
             children: [

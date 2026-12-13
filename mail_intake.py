@@ -1,9 +1,10 @@
-"""Pull invoice attachments from a shared IMAP mailbox into the ledger inbox."""
+"""Pull invoice attachments from shared IMAP mailboxes into the ledger inbox."""
 import base64
 import email
 import imaplib
 import io
 import json
+import logging
 import os
 import re
 import secrets
@@ -13,19 +14,24 @@ import threading
 import time
 import zipfile
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from email import policy
 from email.header import decode_header, make_header
 from pathlib import PurePosixPath
 
-from fastapi import Body, Depends, HTTPException
+from fastapi import Body, Depends, HTTPException, Path, Query, Request
 from PIL import Image
 from pydantic import BaseModel
 
+import mail_links
 from processing import sniff_document
 
+logger = logging.getLogger(__name__)
+NOT_CONFIGURED = "No mailbox has been configured by the administrator."
 ORIGIN = "邮箱收票"
+ACCOUNT_CHANGE_NOTICE = "Re-enter the app password after changing the server or mailbox."
 SECRET_FILE = "mail-intake.secret"
 DEFAULT_PORT = 993
 DEFAULT_FOLDER = "INBOX"
@@ -72,6 +78,7 @@ class MailBusy(MailError):
 
 
 class MailSettingsBody(BaseModel):
+    name: str | None = None
     host: str = ""
     port: int = DEFAULT_PORT
     username: str = ""
@@ -80,6 +87,8 @@ class MailSettingsBody(BaseModel):
     enabled: bool = False
     interval_minutes: int = DEFAULT_INTERVAL
     lookback_days: int = DEFAULT_LOOKBACK
+    link_hosts: str | None = None
+    link_senders: str | None = None
 
 
 def now():
@@ -87,8 +96,17 @@ def now():
 
 
 def ensure_schema(c):
+    # SQLite cannot drop the single-row CHECK constraint in place.
+    columns = {row[1] for row in c.execute('PRAGMA table_info(mail_settings)')}
+    legacy = columns and 'secret_id' not in columns
+    if legacy:
+        c.execute('SAVEPOINT mailbox_upgrade')
+        c.execute('ALTER TABLE mail_settings RENAME TO mail_settings_old')
+        c.execute('ALTER TABLE mail_status RENAME TO mail_status_old')
     c.execute("""CREATE TABLE IF NOT EXISTS mail_settings (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL DEFAULT '',
+        secret_id TEXT NOT NULL DEFAULT '',
         host TEXT NOT NULL DEFAULT '',
         port INTEGER NOT NULL DEFAULT 993,
         username TEXT NOT NULL DEFAULT '',
@@ -97,6 +115,9 @@ def ensure_schema(c):
         interval_minutes INTEGER NOT NULL DEFAULT 10,
         lookback_days INTEGER NOT NULL DEFAULT 30,
         updated TEXT NOT NULL DEFAULT '')""")
+    for column in ('link_hosts', 'link_senders'):
+        if legacy or column not in columns:
+            c.execute(f"ALTER TABLE mail_settings ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
     c.execute("""CREATE TABLE IF NOT EXISTS mail_cursor (
         account TEXT NOT NULL,
         folder TEXT NOT NULL,
@@ -104,13 +125,24 @@ def ensure_schema(c):
         last_uid INTEGER NOT NULL,
         PRIMARY KEY (account, folder))""")
     c.execute("""CREATE TABLE IF NOT EXISTS mail_status (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
+        id INTEGER PRIMARY KEY,
         last_attempt REAL NOT NULL DEFAULT 0,
         last_attempt_at TEXT NOT NULL DEFAULT '',
         last_sync TEXT NOT NULL DEFAULT '',
         last_result TEXT NOT NULL DEFAULT '',
         last_error TEXT NOT NULL DEFAULT '',
         source TEXT NOT NULL DEFAULT '')""")
+    if legacy:
+        c.execute("""INSERT INTO mail_settings(id,host,port,username,folder,enabled,interval_minutes,lookback_days,updated)
+                     SELECT id,host,port,username,folder,enabled,interval_minutes,lookback_days,updated
+                     FROM mail_settings_old""")
+        c.execute("""INSERT INTO mail_status SELECT id,last_attempt,last_attempt_at,last_sync,last_result,last_error,source
+                     FROM mail_status_old""")
+        c.execute('DROP TABLE mail_settings_old')
+        c.execute('DROP TABLE mail_status_old')
+    c.execute("""CREATE TABLE IF NOT EXISTS mail_sources (
+        log_id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL, mailbox TEXT NOT NULL)""")
+    c.execute('CREATE INDEX IF NOT EXISTS mail_source_account ON mail_sources(account_id,log_id)')
     c.execute("""CREATE TABLE IF NOT EXISTS mail_log (
         id INTEGER PRIMARY KEY,
         created TEXT NOT NULL,
@@ -123,6 +155,11 @@ def ensure_schema(c):
         result TEXT NOT NULL,
         reason TEXT NOT NULL DEFAULT '',
         doc INTEGER)""")
+    # Snapshot the legacy address before the first account can be edited or removed.
+    c.execute("""INSERT OR IGNORE INTO mail_sources(log_id,account_id,mailbox)
+                 SELECT l.id,m.id,m.username FROM mail_log l JOIN mail_settings m ON m.id=1""")
+    if legacy:
+        c.execute('RELEASE mailbox_upgrade')
 
 
 def default_connect(host, port, timeout):
@@ -212,12 +249,19 @@ def clean_settings(body, has_password):
     if not username or len(username) > 254 or not username.isascii() or re.search(r"[\s\"\\]", username):
         raise HTTPException(400, "请填写邮箱账号，例如 fapiao@company.com")
     folder = body.folder.strip() or DEFAULT_FOLDER
+    if folder.upper() == DEFAULT_FOLDER:
+        folder = DEFAULT_FOLDER
     if len(folder) > 200 or any(ord(char) < 0x20 or ord(char) == 0x7F for char in folder):
         raise HTTPException(400, "邮箱文件夹名称不正确，默认是 INBOX")
     if not MIN_INTERVAL <= body.interval_minutes <= MAX_INTERVAL:
         raise HTTPException(400, f"自动收取间隔应在 {MIN_INTERVAL} 到 {MAX_INTERVAL} 分钟之间")
     if not 1 <= body.lookback_days <= MAX_LOOKBACK:
         raise HTTPException(400, f"首次收取范围应在 1 到 {MAX_LOOKBACK} 天之间")
+    try:
+        link_hosts = mail_links.normalize(body.link_hosts or '')
+        link_senders = mail_links.normalize(body.link_senders or '', senders=True)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
     password = (body.password or "").strip()
     if password and (len(password) > 256 or not password.isascii() or not password.isprintable()):
         raise HTTPException(400, "授权码只能包含英文字母、数字和符号")
@@ -226,7 +270,7 @@ def clean_settings(body, has_password):
     return {
         "host": host, "port": body.port, "username": username, "folder": folder,
         "enabled": bool(body.enabled), "interval_minutes": body.interval_minutes,
-        "lookback_days": body.lookback_days,
+        "lookback_days": body.lookback_days, "link_hosts": link_hosts, "link_senders": link_senders,
     }, password
 
 
@@ -324,77 +368,141 @@ class MailIntake:
         self.check = check
         self.connect = connect
         self.tick_seconds = TICK_SECONDS
+        # Backup restore holds _lock exclusively. Independent mailbox runs share it.
         self._lock = threading.Lock()
+        self._guard = threading.RLock()
+        self._running = set()
         self._stop = threading.Event()
         self._thread = None
 
     # ---- settings ----
-    def load_settings(self):
+    def _rows(self):
         with self.get_db() as c:
-            row = c.execute("SELECT * FROM mail_settings WHERE id=1").fetchone()
-        if row is None:
-            return {
-                "host": "", "port": DEFAULT_PORT, "username": "", "folder": DEFAULT_FOLDER, "enabled": False,
-                "interval_minutes": DEFAULT_INTERVAL, "lookback_days": DEFAULT_LOOKBACK,
-            }
-        return {
-            "host": row["host"], "port": row["port"], "username": row["username"], "folder": row["folder"],
-            "enabled": bool(row["enabled"]), "interval_minutes": row["interval_minutes"],
-            "lookback_days": row["lookback_days"],
-        }
+            return [dict(row) for row in c.execute('SELECT * FROM mail_settings ORDER BY id')]
 
-    def _secret_path(self):
-        return self.data_dir() / SECRET_FILE
+    def _account(self, account_id):
+        # Older clients address the first mailbox without an ID. Zero means an unsaved draft.
+        if account_id != 0:
+            with self.get_db() as c:
+                if account_id is None:
+                    row = c.execute('SELECT * FROM mail_settings ORDER BY id LIMIT 1').fetchone()
+                else:
+                    row = c.execute('SELECT * FROM mail_settings WHERE id=?', (account_id,)).fetchone()
+            if row:
+                return dict(row)
+        if account_id:
+            raise HTTPException(404, 'Mailbox not found.')
+        return dict(id=0, name='', host='', port=DEFAULT_PORT, username='', folder=DEFAULT_FOLDER,
+                    link_hosts='', link_senders='',
+                    enabled=False, interval_minutes=DEFAULT_INTERVAL, lookback_days=DEFAULT_LOOKBACK, secret_id='')
 
-    def read_secret(self):
-        path = self._secret_path()
+    def _secret_path(self, row):
+        key = row['secret_id']
+        if key and not re.fullmatch('[0-9a-f]{32}', key):
+            raise ValueError('Invalid mailbox credential reference')
+        return self.data_dir() / (f'mail-intake-{key}.secret' if key else SECRET_FILE)
+
+    def read_secret(self, row):
+        if not row['id']:
+            return ''
+        path = self._secret_path(row)
         try:
             if path.is_symlink():
-                return ""
-            return path.read_text("utf-8")
-        except OSError:
-            return ""
+                return ''
+            return path.read_text('utf-8')
+        except (OSError, UnicodeError):
+            return ''
 
-    def write_secret(self, value):
-        directory = self.data_dir()
-        temporary = directory / f".{SECRET_FILE}.{secrets.token_hex(6)}"
+    def write_secret(self, row, value):
+        temporary = self.data_dir() / f'.{SECRET_FILE}.{secrets.token_hex(6)}'
         descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         try:
-            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
                 stream.write(value)
             os.chmod(temporary, 0o600)
-            os.replace(temporary, self._secret_path())
+            os.replace(temporary, self._secret_path(row))
         finally:
             temporary.unlink(missing_ok=True)
 
+    def _public(self, row):
+        return {**{k: row[k] for k in ('id', 'name', 'host', 'port', 'username', 'folder',
+                                      'interval_minutes', 'lookback_days', 'link_hosts', 'link_senders')},
+                'enabled': bool(row['enabled']), 'has_password': bool(self.read_secret(row))}
+
     def public_settings(self):
-        return {**self.load_settings(), "has_password": bool(self.read_secret())}
+        with self._guard:
+            return self._public(self._account(None))
 
-    def configured(self, settings, password):
-        return bool(settings["host"] and settings["username"] and password)
+    def accounts(self):
+        with self._guard:
+            return [self._public(row) for row in self._rows()]
 
-    def _same_account(self, settings):
-        stored = self.load_settings()
-        return (stored["host"], stored["username"].lower()) == (settings["host"], settings["username"].lower())
+    @staticmethod
+    def _identity(settings):
+        return settings['host'], settings['port'], settings['username'].lower()
 
-    def save_settings(self, body):
-        stored = self.read_secret()
-        settings, password = clean_settings(body, bool(stored))
-        if not password and stored and not self._same_account(settings):
-            # The saved auth code must never be sent to a server or account it was not entered for.
-            raise HTTPException(400, "更换服务器或邮箱账号时，请重新填写授权码")
-        if password:
-            self.write_secret(password)
-        with self.get_db() as c:
-            c.execute("""INSERT INTO mail_settings(id,host,port,username,folder,enabled,interval_minutes,lookback_days,updated)
-                         VALUES (1,?,?,?,?,?,?,?,?)
-                         ON CONFLICT(id) DO UPDATE SET host=excluded.host, port=excluded.port,
-                           username=excluded.username, folder=excluded.folder, enabled=excluded.enabled,
-                           interval_minutes=excluded.interval_minutes, lookback_days=excluded.lookback_days,
-                           updated=excluded.updated""",
-                      (settings["host"], settings["port"], settings["username"], settings["folder"],
-                       int(settings["enabled"]), settings["interval_minutes"], settings["lookback_days"], now()))
-        return self.public_settings()
+    def save_settings(self, body, account_id=None):
+        with self._guard:
+            row = self._account(account_id)
+            if row['id'] in self._running:
+                raise HTTPException(409, MailBusy().message)
+            stored = self.read_secret(row)
+            settings, password = clean_settings(body, bool(stored))
+            changed = self._identity(settings) != self._identity(row)
+            if not password and stored and changed:
+                raise HTTPException(400, ACCOUNT_CHANGE_NOTICE)
+            # Clients predating link recovery omit both fields when pausing a mailbox.
+            if not changed:
+                for key in ('link_hosts', 'link_senders'):
+                    if getattr(body, key) is None:
+                        settings[key] = row[key]
+            settings['name'] = body.name.strip() if body.name is not None else row['name']
+            if len(settings['name']) > 80 or not (settings['name'] or ' ').isprintable():
+                raise HTTPException(400, 'Use up to 80 printable characters for the mailbox name.')
+            settings['id'] = row['id'] or None
+            settings['updated'] = now()
+            settings['secret_id'] = row['secret_id']
+            if not row['id'] or changed:
+                settings['secret_id'] = secrets.token_hex(16)
+            with self.get_db() as c:
+                c.execute('BEGIN IMMEDIATE')
+                if c.execute('''SELECT 1 FROM mail_settings WHERE host=:host AND port=:port
+                                AND username=:username COLLATE NOCASE
+                                AND (folder=:folder OR (:folder='INBOX' AND upper(folder)='INBOX'))
+                                AND id IS NOT :id''', settings).fetchone():
+                    raise HTTPException(409, 'This mailbox and folder are already configured.')
+                cursor = c.execute('''INSERT INTO mail_settings
+                    (id,name,host,port,username,folder,enabled,interval_minutes,lookback_days,updated,secret_id,
+                     link_hosts,link_senders)
+                    VALUES (:id,:name,:host,:port,:username,:folder,:enabled,:interval_minutes,:lookback_days,:updated,
+                            :secret_id,:link_hosts,:link_senders)
+                    ON CONFLICT(id) DO UPDATE SET name=:name,host=:host,port=:port,username=:username,folder=:folder,
+                        enabled=:enabled,interval_minutes=:interval_minutes,lookback_days=:lookback_days,
+                        link_hosts=:link_hosts,link_senders=:link_senders,updated=:updated,secret_id=:secret_id''', settings)
+                if not row['id']:
+                    settings['id'] = cursor.lastrowid
+                    if settings['id'] == 1 and password:
+                        # Keep the original credential location for the first mailbox.
+                        settings['secret_id'] = ''
+                        c.execute("UPDATE mail_settings SET secret_id='' WHERE id=1")
+                if changed or settings['folder'] != row['folder']:
+                    c.execute('DELETE FROM mail_status WHERE id=?', (settings['id'],))
+                if password:
+                    self.write_secret(settings, password)
+            if row['id'] and changed:
+                self._secret_path(row).unlink(missing_ok=True)
+            return self._public(settings)
+
+    def remove(self, account_id):
+        with self._guard:
+            row = self._account(account_id)
+            if account_id in self._running:
+                raise HTTPException(409, MailBusy().message)
+            with self.get_db() as c:
+                c.execute('DELETE FROM mail_status WHERE id=?', (account_id,))
+                c.execute('DELETE FROM mail_settings WHERE id=?', (account_id,))
+                self._secret_path(row).unlink(missing_ok=True)
+            return {'ok': True}
 
     # ---- mailbox session ----
     @contextmanager
@@ -432,15 +540,16 @@ class MailIntake:
             except Exception:
                 pass
 
-    def test(self, body=None):
-        stored = self.read_secret()
-        if body is None:
-            settings, password = self.load_settings(), stored
-        else:
-            settings, password = clean_settings(body, bool(stored))
-            if not password and self._same_account(settings):
-                password = stored
-        if not self.configured(settings, password):
+    def test(self, body=None, account_id=None):
+        with self._guard:
+            row = self._account(account_id)
+            settings, password = row, self.read_secret(row)
+            if body is not None:
+                settings, supplied = clean_settings(body, bool(password))
+                if not supplied and password and self._identity(row) != self._identity(settings):
+                    raise HTTPException(400, ACCOUNT_CHANGE_NOTICE)
+                password = supplied or password
+        if not password:
             raise MailNotConfigured("请先填写服务器地址、邮箱账号和授权码")
         try:
             with self._session(settings, password) as (_conn, count):
@@ -449,44 +558,108 @@ class MailIntake:
             raise MailError(describe_error(exc, password)) from exc
 
     # ---- sync ----
-    def sync(self, source="manual"):
-        if not self._lock.acquire(blocking=False):
-            raise MailBusy()
-        try:
-            return self._sync_locked(source)
-        finally:
-            self._lock.release()
+    @staticmethod
+    def _empty_counts():
+        return dict(messages=0, imported=0, duplicate=0, skipped=0, failed=0, more=False)
 
-    def _sync_locked(self, source):
-        settings, password = self.load_settings(), self.read_secret()
-        if not self.configured(settings, password):
-            raise MailNotConfigured("管理员还没有配置收票邮箱")
+    def store_attachment(self, meta, name, kind, data):
+        return self.store(name, kind, data)
+
+    def account_access(self, member):
+        """Map visible account IDs to log predicates, or None for unrestricted access."""
+        return None
+
+    def sync(self, source='manual', account_id=None, member=None):
+        with self._guard:
+            settings = self._account(account_id)
+            account_id = settings['id']
+            access = self.account_access(member) if member else None
+            if access is not None and account_id not in access:
+                raise HTTPException(403, 'Mailbox access denied.')
+            password = self.read_secret(settings)
+            if source == 'auto' and not self._due(settings, password):
+                return None
+            if not password:
+                raise MailNotConfigured(NOT_CONFIGURED)
+            if account_id in self._running or (not self._running and not self._lock.acquire(False)):
+                raise MailBusy()
+            self._running.add(account_id)
+        try:
+            return self._sync_locked(source, settings, password)
+        finally:
+            with self._guard:
+                self._running.remove(account_id)
+                if not self._running:
+                    self._lock.release()
+
+    def _sync_locked(self, source, settings, password):
+        account_id = settings['id']
         with self.get_db() as c:
-            c.execute("""INSERT INTO mail_status(id,last_attempt,last_attempt_at,source) VALUES (1,?,?,?)
+            c.execute('''INSERT INTO mail_status(id,last_attempt,last_attempt_at,source) VALUES (?,?,?,?)
                          ON CONFLICT(id) DO UPDATE SET last_attempt=excluded.last_attempt,
-                           last_attempt_at=excluded.last_attempt_at, source=excluded.source""",
-                      (time.time(), now(), source))
-        counts = {"messages": 0, "imported": 0, "duplicate": 0, "skipped": 0, "failed": 0, "more": False}
-        error = ""
+                           last_attempt_at=excluded.last_attempt_at, source=excluded.source''',
+                      (account_id, time.time(), now(), source))
+        counts = self._empty_counts()
+        error = ''
         try:
             with self._session(settings, password) as (conn, _count):
                 self._pull(conn, settings, counts)
         except Exception as exc:
             error = describe_error(exc, password)
         with self.get_db() as c:
-            if error:
-                c.execute("UPDATE mail_status SET last_error=?, last_result=? WHERE id=1",
-                          (error, json.dumps(counts)))
-            else:
-                c.execute("UPDATE mail_status SET last_error='', last_sync=?, last_result=? WHERE id=1",
-                          (now(), json.dumps(counts)))
-            c.execute("DELETE FROM mail_log WHERE id <= (SELECT MAX(id) FROM mail_log) - ?", (LOG_KEEP,))
-        if error:
-            raise MailError(error)
-        return counts
+            c.execute('''UPDATE mail_status SET last_error=?, last_result=?,
+                         last_sync=COALESCE(?,last_sync) WHERE id=?''',
+                      (error, json.dumps(counts), None if error else now(), account_id))
+            c.execute('DELETE FROM mail_log WHERE id <= (SELECT MAX(id) FROM mail_log) - ?', (LOG_KEEP,))
+            c.execute('DELETE FROM mail_sources WHERE log_id < (SELECT MIN(id) FROM mail_log)')
+        return {**counts, 'error': error}
+
+    def _batch(self, ids, source, member=None):
+        def run(account_id):
+            try:
+                if self._stop.is_set():
+                    return None
+                result = self.sync(source, account_id, member)
+                if result is None:
+                    return None
+            except (MailError, HTTPException) as exc:
+                if source == 'auto':
+                    return None
+                result = {**self._empty_counts(), 'error': exc.detail if isinstance(exc, HTTPException) else exc.message}
+            except Exception as exc:
+                result = {**self._empty_counts(), 'error': describe_error(exc)}
+            return {'id': account_id, **result}
+
+        if not ids:
+            return []
+        with ThreadPoolExecutor(max_workers=min(4, len(ids)), thread_name_prefix='mailbox') as pool:
+            return [result for result in pool.map(run, ids) if result is not None]
+
+    def sync_all(self, member=None):
+        access = self.account_access(member) if member else None
+        rows = self._rows()
+        ids = [row['id'] for row in rows if access is None or row['id'] in access]
+        if rows and not ids:
+            raise HTTPException(403, 'Mailbox access denied.')
+        if not ids:
+            raise MailNotConfigured(NOT_CONFIGURED)
+        results = self._batch(ids, 'manual', member)
+        totals = self._empty_counts()
+        for result in results:
+            for key in totals:
+                if key == 'more':
+                    totals[key] |= result[key]
+                else:
+                    totals[key] += result[key]
+        return {**totals, 'results': results, 'failed_accounts': sum(bool(r['error']) for r in results)}
 
     def _cursor(self, account, folder):
         with self.get_db() as c:
+            # Old clients stored the original casing of the special IMAP inbox.
+            if folder.upper() == DEFAULT_FOLDER:
+                return c.execute("""SELECT uidvalidity,last_uid FROM mail_cursor
+                                    WHERE account=? AND upper(folder)='INBOX'
+                                    ORDER BY uidvalidity DESC,last_uid DESC LIMIT 1""", (account,)).fetchone()
             return c.execute("SELECT uidvalidity,last_uid FROM mail_cursor WHERE account=? AND folder=?",
                              (account, folder)).fetchone()
 
@@ -518,17 +691,22 @@ class MailIntake:
             counts["more"] = True
             uids = uids[:MAX_MESSAGES]
         sizes = self._sizes(conn, uids)
+        source = {'account_id': settings['id'], 'mailbox': settings['username']}
         budget = MAX_RUN_BYTES
+        downloads = mail_links.Downloads(settings['link_hosts'], self.limit) if settings['link_hosts'] else None
+        if downloads:
+            source['redact_links'] = True
         for uid in uids:
-            if self._stop.is_set():
+            if self._stop.is_set() or (downloads and downloads.exhausted):
                 counts["more"] = True
                 break
             size = sizes.get(uid, 0)
             if size > MAX_MESSAGE_BYTES:
-                meta = self._headers(conn, uid)
+                meta = {**self._headers(conn, uid), **source}
                 self._log(meta, "", "skipped", counts, f"邮件超过 {MAX_MESSAGE_BYTES // 1024 // 1024} MB，未下载")
             else:
-                meta, carries = self._peek(conn, uid)
+                meta, carries = self._peek(conn, uid, links=bool(downloads))
+                meta.update(source)
                 if not carries:
                     self._log(meta, "", "skipped", counts, NO_ATTACHMENT)
                 elif size > budget and counts["messages"]:
@@ -538,7 +716,7 @@ class MailIntake:
                     raw = self._fetch(conn, uid)
                     if raw is not None:
                         budget -= len(raw)
-                        self._handle_message(uid, raw, counts)
+                        self._handle_message(meta, raw, counts, downloads, settings['link_senders'])
             counts["messages"] += 1
             self._advance(account, folder, uidvalidity, uid)
 
@@ -573,36 +751,47 @@ class MailIntake:
     def _headers(self, conn, uid):
         return self._peek(conn, uid)[0]
 
-    def _peek(self, conn, uid):
-        """Read headers only, so mail without a file part is never downloaded."""
+    def _peek(self, conn, uid, *, links=False):
+        """Only fetch body-only messages for mailboxes that opted in."""
         raw = self._literal(conn, uid, "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID CONTENT-TYPE)])") or b""
         try:
             msg = email.message_from_bytes(raw, policy=policy.default)
-            return message_meta(msg, uid), may_carry_attachment(msg.get_content_type())
+            content_type = msg.get_content_type()
+            body = links and (content_type in ('text/plain', 'text/html') or content_type.startswith('multipart/'))
+            return message_meta(msg, uid), body or may_carry_attachment(content_type)
         except Exception:
             return {"uid": uid, "message_id": "", "sender": "", "subject": "", "sent": ""}, True
 
     def _log(self, meta, filename, result, counts, reason="", doc=None):
         counts[result] += 1
+        if meta.get('redact_links'):
+            meta = {**meta, **{key: mail_links.LINK.sub('[link]', meta[key])
+                              for key in ('subject', 'sender', 'sent', 'message_id')}}
+            filename = mail_links.LINK.sub('[link]', filename)
+            reason = mail_links.LINK.sub('[link]', reason)
         with self.get_db() as c:
-            c.execute("""INSERT INTO mail_log(created,uid,message_id,sender,subject,sent,filename,result,reason,doc)
+            entry = c.execute("""INSERT INTO mail_log(created,uid,message_id,sender,subject,sent,filename,result,reason,doc)
                          VALUES (?,?,?,?,?,?,?,?,?,?)""",
                       (now(), meta["uid"], meta["message_id"], meta["sender"], meta["subject"], meta["sent"],
                        filename[:255], result, reason, doc))
 
-    def _handle_message(self, uid, raw, counts):
+            c.execute('INSERT INTO mail_sources(log_id,account_id,mailbox) VALUES (?,?,?)',
+                      (entry.lastrowid, meta['account_id'], meta['mailbox']))
+
+    def _handle_message(self, meta, raw, counts, downloads=None, link_senders=""):
         if len(raw) > MAX_MESSAGE_BYTES:
-            self._log({"uid": uid, "message_id": "", "sender": "", "subject": "", "sent": ""}, "", "skipped",
+            self._log(meta, "", "skipped",
                       counts, f"邮件超过 {MAX_MESSAGE_BYTES // 1024 // 1024} MB，未下载")
             return
         try:
             msg = email.message_from_bytes(raw, policy=policy.default)
-            meta = message_meta(msg, uid)
+            meta.update(message_meta(msg, meta["uid"]))
             parts = list(msg.walk())
         except Exception:
-            self._log({"uid": uid, "message_id": "", "sender": "", "subject": "", "sent": ""}, "", "failed",
+            self._log(meta, "", "failed",
                       counts, "邮件格式无法解析")
             return
+        accepted = counts['imported'] + counts['duplicate']
         seen = False
         for part in parts:
             if part.is_multipart():
@@ -620,6 +809,20 @@ class MailIntake:
             seen = True
             inline = disposition != "attachment" and bool(part.get("content-id"))
             self._consider(meta, name, payload, inline, counts)
+        if downloads and accepted == counts['imported'] + counts['duplicate']:
+            if not mail_links.sender_allowed(msg, link_senders):
+                self._log(meta, 'invoice-link', 'skipped', counts, mail_links.SENDER)
+                return
+            for index, (data, error) in enumerate(downloads.recover(msg), 1):
+                seen = True
+                name = f"invoice-link-{meta['uid']}-{index}"
+                if error:
+                    result = 'skipped' if error == mail_links.BLOCKED else 'failed'
+                    self._log(meta, name, result, counts, error)
+                    continue
+                # Neither the signed URL nor remote response headers are safe filenames.
+                suffix = EXTENSIONS.get(sniff_document(data), '.zip' if data.startswith(b'PK\x03\x04') else '')
+                self._consider(meta, name + suffix, data, False, counts)
         if not seen:
             self._log(meta, "", "skipped", counts, NO_ATTACHMENT)
 
@@ -655,7 +858,7 @@ class MailIntake:
                 self._log(meta, label, "skipped", counts, reason)
                 return
         try:
-            result = self.store(name, kind, data)
+            result = self.store_attachment(meta, name, kind, data)
         except Exception:
             self._log(meta, label, "failed", counts, "保存到收件箱失败")
             return
@@ -705,76 +908,99 @@ class MailIntake:
                 self._consider(meta, path.name[:200], blob, False, counts, label=label, nested=True)
 
     # ---- status ----
-    def status(self):
-        settings, password = self.load_settings(), self.read_secret()
-        with self.get_db() as c:
-            row = c.execute("SELECT * FROM mail_status WHERE id=1").fetchone()
-            log = c.execute("""SELECT id,created,uid,message_id,sender,subject,sent,filename,result,reason,doc
-                               FROM mail_log ORDER BY id DESC LIMIT ?""", (STATUS_LOG,)).fetchall()
-        result = None
-        if row is not None and row["last_result"]:
+    def overview(self, scope=None):
+        return self.status(include_logs=False)
+
+    def member_status(self, member):
+        return self.status()
+
+    def status(self, *, include_logs=True, access=None):
+        with self._guard, self.get_db() as c:
+            settings = self.accounts()
+            running = self._running.copy()
+            if access is not None:
+                settings = [row for row in settings if row['id'] in access]
+                running.intersection_update(access)
+            states = {r['id']: r for r in c.execute('SELECT * FROM mail_status')}
+            logs = []
+            by_id = {}
+            if include_logs:
+                # A busy mailbox must not push other accounts out of their individual histories.
+                query = """WITH recent AS (
+                               SELECT l.id, COALESCE(s.account_id,1) AS account_id, s.mailbox,
+                                      ROW_NUMBER() OVER (PARTITION BY COALESCE(s.account_id,1)
+                                                         ORDER BY l.id DESC) AS position
+                               FROM mail_log l LEFT JOIN mail_sources s ON s.log_id=l.id)
+                           SELECT l.*, r.account_id, COALESCE(r.mailbox,m.username,'') AS mailbox,
+                                  CASE WHEN d.status='linked' AND d.detail LIKE 'linked:%'
+                                       THEN CAST(substr(d.detail,8) AS INTEGER) ELSE l.doc END AS target
+                           FROM recent r JOIN mail_log l ON l.id=r.id
+                           LEFT JOIN mail_settings m ON m.id=r.account_id
+                           LEFT JOIN docs d ON d.id=l.doc
+                           WHERE r.position<=? ORDER BY l.id DESC"""
+                for record in c.execute(query, (STATUS_LOG,)):
+                    item = dict(record)
+                    item['doc'] = item.pop('target')
+                    if access is not None and (item['account_id'] not in access or not access[item['account_id']](item)):
+                        continue
+                    by_id.setdefault(item['account_id'], []).append(item)
+                    if len(logs) < STATUS_LOG:
+                        logs.append(item)
+        accounts = []
+        for account in settings:
+            account_id = account['id']
+            state = states.get(account_id)
             try:
-                result = json.loads(row["last_result"])
+                result = json.loads(state['last_result']) if state and state['last_result'] else None
             except ValueError:
                 result = None
+            accounts.append({
+                'id': account_id, 'name': account['name'], 'configured': account['has_password'],
+                'enabled': account['enabled'], 'address': account['username'], 'folder': account['folder'],
+                'interval_minutes': account['interval_minutes'], 'running': account_id in running,
+                'last_attempt': state['last_attempt_at'] if state else '', 'last_sync': state['last_sync'] if state else '',
+                'last_result': result, 'last_error': state['last_error'] if state else '',
+                'log': by_id.get(account_id, []),
+            })
+        first = accounts[0] if accounts else {}
+        latest = max(accounts, key=lambda a: a['last_attempt'], default={})
         return {
-            "configured": self.configured(settings, password),
-            "enabled": settings["enabled"],
-            "address": settings["username"],
-            "folder": settings["folder"],
-            "interval_minutes": settings["interval_minutes"],
-            "running": self._lock.locked(),
-            "last_attempt": row["last_attempt_at"] if row else "",
-            "last_sync": row["last_sync"] if row else "",
-            "last_result": result,
-            "last_error": row["last_error"] if row else "",
-            "log": [dict(item) for item in log],
+            'accounts': accounts, 'log': logs, 'running': bool(running),
+            'configured': any(a['configured'] for a in accounts), 'enabled': any(a['enabled'] for a in accounts),
+            'address': first.get('address', ''), 'folder': first.get('folder', DEFAULT_FOLDER),
+            'interval_minutes': first.get('interval_minutes', DEFAULT_INTERVAL),
+            'last_attempt': latest.get('last_attempt', ''), 'last_result': latest.get('last_result'),
+            'last_sync': max((a['last_sync'] for a in accounts), default=''),
+            'last_error': next((a['last_error'] for a in accounts if a['last_error']), ''),
         }
 
     # ---- background polling ----
-    def poll_once(self):
-        """Run one automatic sync when it is due. Returns True if a sync ran."""
-        if (self.data_dir() / ".maintenance-readonly").exists():
-            return False
-        settings, password = self.load_settings(), self.read_secret()
-        if not settings["enabled"] or not self.configured(settings, password):
+    def _due(self, settings, password):
+        if not settings['enabled'] or not password or (self.data_dir() / '.maintenance-readonly').exists():
             return False
         with self.get_db() as c:
-            row = c.execute("SELECT last_attempt,last_result,last_error FROM mail_status WHERE id=1").fetchone()
-        due = 0.0
-        if row is not None:
-            backlog = False
-            try:
-                backlog = bool(json.loads(row["last_result"] or "{}").get("more")) and not row["last_error"]
-            except ValueError:
-                pass
-            if not backlog:
-                due = row["last_attempt"] + settings["interval_minutes"] * 60
-        if time.time() < due:
-            return False
-        if not self._lock.acquire(blocking=False):
-            return False
+            row = c.execute('SELECT last_attempt,last_result,last_error FROM mail_status WHERE id=?',
+                            (settings['id'],)).fetchone()
+        if not row:
+            return True
         try:
-            self._sync_locked("auto")
-        except MailError:
+            if not row['last_error'] and json.loads(row['last_result'] or '{}').get('more'):
+                return True
+        except ValueError:
             pass
-        finally:
-            self._lock.release()
-        return True
+        return time.time() >= row['last_attempt'] + settings['interval_minutes'] * 60
+
+    def poll_once(self):
+        ids = [row['id'] for row in self._rows() if row['enabled']]
+        return bool(self._batch(ids, 'auto'))
 
     def _run(self):
         while not self._stop.wait(self.tick_seconds):
             try:
                 self.poll_once()
-            except Exception as exc:
-                # A broken mailbox or a locked database must not stop the poller or the service.
-                try:
-                    with self.get_db() as c:
-                        c.execute("""INSERT INTO mail_status(id,last_error) VALUES (1,?)
-                                     ON CONFLICT(id) DO UPDATE SET last_error=excluded.last_error""",
-                                  (describe_error(exc),))
-                except Exception:
-                    pass
+            except Exception:
+                # A temporary database failure must not terminate background polling.
+                logger.exception('Mailbox polling failed')
 
     def start(self):
         if self._thread is not None and self._thread.is_alive():
@@ -790,7 +1016,7 @@ class MailIntake:
             self._thread = None
 
 
-def register_routes(app, auth, mail, visible_docs=None):
+def register_routes(app, auth, mail, visible_docs, service_text):
     """``visible_docs(member, ids)`` returns the document ids the member may see in the log."""
     def fail(exc):
         if isinstance(exc, MailBusy):
@@ -809,25 +1035,59 @@ def register_routes(app, auth, mail, visible_docs=None):
     def save_mail_settings(body: MailSettingsBody, _admin: dict = Depends(auth.require_admin)):
         return mail.save_settings(body)
 
-    @app.post("/api/mail/test")
-    def test_mail(body: MailSettingsBody | None = Body(default=None), _admin: dict = Depends(auth.require_admin)):
+    @app.get('/api/mail/accounts')
+    def accounts(_admin: dict = Depends(auth.require_admin)):
+        return {'accounts': mail.accounts()}
+
+    @app.post('/api/mail/accounts')
+    def add_account(body: MailSettingsBody, _admin: dict = Depends(auth.require_admin)):
+        return mail.save_settings(body, 0)
+
+    @app.put('/api/mail/accounts/{account_id}')
+    def update_account(body: MailSettingsBody, account_id: int = Path(gt=0), _admin: dict = Depends(auth.require_admin)):
+        return mail.save_settings(body, account_id)
+
+    @app.delete('/api/mail/accounts/{account_id}')
+    def delete_account(account_id: int = Path(gt=0), _admin: dict = Depends(auth.require_admin)):
+        return mail.remove(account_id)
+
+    @app.post('/api/mail/test')
+    def test_mail(body: MailSettingsBody | None = Body(default=None), account_id: int | None = Query(None, ge=0),
+                  _admin: dict = Depends(auth.require_admin)):
         try:
-            return mail.test(body)
+            return mail.test(body, account_id)
         except MailError as exc:
             raise fail(exc) from None
 
-    @app.post("/api/mail/sync")
-    def sync_mail(_member: dict = Depends(auth.require_member)):
+    @app.post('/api/mail/sync')
+    def sync_mail(account_id: int | None = Query(None, gt=0), _member: dict = Depends(auth.require_member)):
         try:
-            return mail.sync("manual")
+            result = mail.sync('manual', account_id, _member)
+            if error := result.pop('error'):
+                raise MailError(error)
+            return result
         except MailError as exc:
             raise fail(exc) from None
 
-    @app.get("/api/mail/status")
-    def mail_status(member: dict = Depends(auth.require_member)):
-        body = mail.status()
-        if visible_docs is not None:
-            ids = {item["doc"] for item in body["log"] if item["doc"] is not None}
-            shown = visible_docs(member, ids) if ids else set()
-            body["log"] = [item for item in body["log"] if item["doc"] is None or item["doc"] in shown]
+    @app.post('/api/mail/sync-all')
+    def sync_all(request: Request, _member: dict = Depends(auth.require_member)):
+        try:
+            body = mail.sync_all(_member)
+            for result in body['results']:
+                result['error'] = service_text(request, result['error'])
+            return body
+        except MailError as exc:
+            raise fail(exc) from None
+
+    @app.get('/api/mail/status')
+    def mail_status(request: Request, member: dict = Depends(auth.require_member)):
+        body = mail.member_status(member)
+        sections = [body, *body['accounts']]
+        ids = {item['doc'] for section in sections for item in section['log'] if item['doc'] is not None}
+        shown = visible_docs(member, ids) if ids else set()
+        for section in sections:
+            section['last_error'] = service_text(request, section['last_error'])
+            section['log'] = [item for item in section['log'] if item['doc'] is None or item['doc'] in shown]
+            for item in section['log']:
+                item['reason'] = service_text(request, item['reason'])
         return body

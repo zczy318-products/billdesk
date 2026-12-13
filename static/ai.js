@@ -76,6 +76,7 @@ export function aiSettingsPayload(values) {
     provider: String(values?.provider || "bailian"),
     base_url: String(values?.base_url || "").trim(),
     model: String(values?.model || "").trim(),
+    ...(values?.vision_model == null ? {} : { vision_model: values.vision_model.trim() }),
     api_key: key || null,
     enabled: !!values?.enabled,
   };
@@ -88,7 +89,7 @@ export function initAiSettings({ $, api, post }) {
   const message = (text) => { $("aiFormMessage").textContent = text; };
 
   function controls() {
-    for (const id of ["aiProvider", "aiBaseUrl", "aiModel", "aiKey", "aiEnabled", "aiSave", "aiTest"]) $(id).disabled = busy;
+    for (const id of ["aiProvider", "aiBaseUrl", "aiModel", "aiVisionModel", "aiKey", "aiEnabled", "aiSave", "aiTest"]) $(id).disabled = busy;
   }
 
   function fill(settings) {
@@ -98,6 +99,7 @@ export function initAiSettings({ $, api, post }) {
     select.value = settings.provider || "bailian";
     $("aiBaseUrl").value = settings.base_url || "";
     $("aiModel").value = settings.model || "";
+    $("aiVisionModel").value = settings.vision_model || "";
     $("aiKey").value = "";
     $("aiKey").placeholder = settings.has_api_key ? AI_KEY_SAVED : "";
     $("aiKeyHint").textContent = settings.has_api_key ? t("saved") : t("noApiKeySaved");
@@ -128,6 +130,7 @@ export function initAiSettings({ $, api, post }) {
     if (!preset) return;
     $("aiBaseUrl").value = preset.base_url || "";
     $("aiModel").value = preset.model || "";
+    $("aiVisionModel").value = preset.vision_model || "";
   };
   $("aiForm").onsubmit = (event) => {
     event.preventDefault();
@@ -137,12 +140,13 @@ export function initAiSettings({ $, api, post }) {
           provider: $("aiProvider").value,
           base_url: $("aiBaseUrl").value,
           model: $("aiModel").value,
+          vision_model: $("aiVisionModel").value,
           api_key: $("aiKey").value,
           enabled: $("aiEnabled").checked,
         })));
         message(t("savedNotice"));
       } catch (error) {
-        message(error.message);
+        message(error.message === "vision_invalid_model" ? t("visionInvalidModel") : error.message);
       }
     });
   };
@@ -157,6 +161,9 @@ export function initAiSettings({ $, api, post }) {
   });
 
   return {
+    bindVision(doc, ai, labels, current) {
+      bindVisionCheck({ $, doc, ai, labels, post, current });
+    },
     setActive(value) {
       const next = !!value;
       if (active === next) return;
@@ -166,8 +173,68 @@ export function initAiSettings({ $, api, post }) {
     clear() {
       active = false;
       providers = [];
+      $("aiVision").onclick = null;
+      $("aiVisionResult").replaceChildren();
       message("");
       $("aiKey").value = "";
     },
+  };
+}
+
+export function visionError(error) {
+  switch (error.message) {
+    case "vision_changed": return t("visionChanged");
+    case "vision_unavailable": return t("visionUnavailable");
+    case "vision_invalid_result": return t("visionInvalidResult");
+    default: return t("visionFailed");
+  }
+}
+
+export function bindVisionCheck({ $, doc, ai, labels, post, current }) {
+  const button = $("aiVision"), panel = $("aiVisionResult");
+  const vision = ai.vision;
+  panel.hidden = true;
+  panel.replaceChildren();
+  button.hidden = !ai.enabled || $("aiFill").hidden || doc.status !== "review" || !vision?.target ||
+    !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(doc.kind) ||
+    !(doc.pages > 0 && doc.pages <= 5);
+  button.disabled = false;
+  button.textContent = t("visionCheck");
+  button.onclick = async () => {
+    if (button.hidden || button.disabled || !current()) return;
+    if (!window.confirm(t("visionConfirm", doc.pages, vision.host, vision.model))) return;
+    button.disabled = true;
+    button.textContent = t("visionChecking");
+    panel.hidden = true;
+    panel.replaceChildren();
+    try {
+      const result = await post(`/api/docs/${doc.id}/ai-vision`, {
+        confirm_image: true, target: vision.target, digest: doc.digest, revision: doc.revision,
+      });
+      if (!current()) return;
+      panel.classList.toggle("needs-confirm", result.differences > 0);
+      const title = document.createElement("h3");
+      title.textContent = t("visionSummary", result.differences);
+      panel.append(title);
+      for (const row of result.comparisons) {
+        if (!Object.hasOwn(labels, row.field)) continue;
+        const line = document.createElement("p");
+        line.style.overflowWrap = "anywhere";
+        const label = document.createElement(row.different ? "strong" : "span");
+        label.textContent = row.different ? t("visionDifference", labels[row.field]) : labels[row.field];
+        line.append(label, document.createElement("br"), t("visionValues", row.ocr || t("visionMissing"), row.vision || t("visionMissing")));
+        panel.append(line);
+      }
+    } catch (error) {
+      if (!current()) return;
+      panel.classList.add("needs-confirm");
+      panel.textContent = visionError(error);
+    } finally {
+      if (current()) {
+        panel.hidden = false;
+        button.disabled = false;
+        button.textContent = t("visionCheck");
+      }
+    }
   };
 }

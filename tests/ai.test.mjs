@@ -9,6 +9,7 @@ import {
   aiSettingsPayload,
   applyFill,
   blankKeys,
+  bindVisionCheck,
   fillMessage,
   providerPreset,
 } from "../static/ai.js";
@@ -76,7 +77,7 @@ test("settings payload keeps the saved key when the field is left blank", () => 
 test("the workbench wires AI fill into review and member settings", () => {
   const html = fs.readFileSync(new URL("../static/index.html", import.meta.url), "utf8");
   const app = fs.readFileSync(new URL("../static/app.js", import.meta.url), "utf8");
-  for (const id of ["aiFill", "suggest", "aiSettings", "aiProvider", "aiBaseUrl", "aiModel", "aiKey", "aiEnabled", "aiSave", "aiTest"]) {
+  for (const id of ["aiFill", "suggest", "aiSettings", "aiProvider", "aiBaseUrl", "aiModel", "aiVisionModel", "aiVision", "aiVisionResult", "aiKey", "aiEnabled", "aiSave", "aiTest"]) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
   assert.ok(html.indexOf('id="aiSettings"') > html.indexOf('id="membersPanel"'));
@@ -86,4 +87,36 @@ test("the workbench wires AI fill into review and member settings", () => {
   assert.match(app, /ai\.js\?v=\d{8}-[a-z-]+/);
   assert.match(app, /\/api\/ai\/status/);
   assert.doesNotMatch(app, /innerHTML|insertAdjacentHTML/);
+});
+
+
+test("vision model stays separate from the text model", () => {
+  const settings = aiSettingsPayload({ model: "text", vision_model: " vl-test " });
+  assert.equal(settings.vision_model, "vl-test");
+  assert.equal(settings.model, "text");
+});
+
+test("image check requires confirmation and ignores a result after switching documents", async () => {
+  const nodes = { aiVision: {}, aiFill: { hidden: false }, aiVisionResult: { replaceChildren() {} } };
+  const calls = [];
+  const doc = { id: 7, kind: "image/png", status: "review", pages: 1, digest: "abc", revision: 2 };
+  const vision = { target: "identity", host: "mock.example.test", model: "vl-test" };
+  let active = true;
+  const original = globalThis.window;
+  try {
+    globalThis.window = { confirm: () => false };
+    bindVisionCheck({ $: id => nodes[id], doc, ai: { enabled: true, vision }, current: () => active,
+      post: async (...args) => { calls.push(args); active = false; },
+    });
+    await nodes.aiVision.onclick();
+    assert.equal(calls.length, 0);
+    window.confirm = text => text.includes(vision.host) && text.includes(vision.model);
+    await nodes.aiVision.onclick();
+    assert.deepEqual(calls, [["/api/docs/7/ai-vision", {
+      confirm_image: true, target: "identity", digest: "abc", revision: 2,
+    }]]);
+    assert.equal(nodes.aiVisionResult.hidden, true);
+  } finally {
+    globalThis.window = original;
+  }
 });

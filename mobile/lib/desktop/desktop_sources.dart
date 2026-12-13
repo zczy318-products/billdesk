@@ -1452,6 +1452,9 @@ class DesktopMailPanel extends StatefulWidget {
 
 class _DesktopMailPanelState extends State<DesktopMailPanel> {
   MailStatus? _status;
+  int? _historyId;
+  int _statusRequest = 0;
+  String? _statusError;
   bool _busy = false;
   ValueGetter<String>? _message;
   bool _showInboxLink = false;
@@ -1473,15 +1476,34 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
 
   bool _stillValid(int startEpoch) => mounted && widget.api.epoch == startEpoch;
 
+  Future<void> _reloadAfterSettings() async {
+    setState(() {
+      _message = null;
+      _showInboxLink = false;
+    });
+    await _loadStatus();
+  }
+
   Future<void> _loadStatus() async {
     final startEpoch = widget.api.epoch;
+    final request = ++_statusRequest;
     try {
       final status = await widget.api.mailStatus();
-      if (_stillValid(startEpoch)) setState(() => _status = status);
+      if (!_stillValid(startEpoch) || request != _statusRequest) return;
+      setState(() {
+        _status = status;
+        _statusError = null;
+        final accounts = status.accounts ?? const [];
+        if (accounts.length < 2 || !accounts.any((a) => a.id == _historyId)) {
+          _historyId = null;
+        }
+      });
     } on DesktopStaleWorkspaceException {
       return;
     } on DesktopApiException catch (err) {
-      if (_stillValid(startEpoch)) setState(() => _message = () => err.message);
+      if (_stillValid(startEpoch) && request == _statusRequest) {
+        setState(() => _statusError = err.message);
+      }
     }
   }
 
@@ -1498,16 +1520,33 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
     }
   }
 
-  Future<void> _sync() => _run((startEpoch) async {
+  Future<void> _sync(MailStatus? account) => _run((startEpoch) async {
+    final accounts = _status!.accounts;
+    final labels = {
+      for (final item in accounts ?? const <MailStatus>[]) item.id: item.label,
+    };
     setState(() {
+      _historyId = account?.id;
       _message = () => tr('Fetching mail…');
       _showInboxLink = false;
     });
     try {
-      final result = await widget.api.syncMail();
+      final result = accounts == null
+          ? await widget.api.syncMail()
+          : account == null
+          ? await widget.api.syncAllMail()
+          : await widget.api.syncMailAccount(account.id);
       if (!_stillValid(startEpoch)) return;
       setState(() {
-        _message = () => result.summary;
+        _message = () => [
+          if (account != null && labels.length > 1)
+            '${account.label} · ${result.summary}'
+          else
+            result.summary,
+          for (final item in result.results)
+            if (item.error.isNotEmpty)
+              '${labels[item.id] ?? item.id} · ${item.error}',
+        ].join('\n');
         _showInboxLink = result.imported > 0;
       });
       await widget.onDocumentsChanged();
@@ -1517,25 +1556,135 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
     if (_stillValid(startEpoch)) await _loadStatus();
   });
 
+  String _emptyHint(MailStatus? status, bool multi) {
+    if (multi) {
+      return tr('Select a mailbox or fetch all to check for attachments.');
+    }
+    if (status == null) return '';
+    if (status.configured) {
+      return tr('Select “Fetch now” or wait for the next scheduled fetch.');
+    }
+    if (!widget.isAdmin) {
+      return tr('Contact an administrator to set up the invoice mailbox.');
+    }
+    return widget.onOpenSettings != null
+        ? tr('Open mailbox settings to add an invoice mailbox.')
+        : tr('Enter the invoice mailbox details below and save.');
+  }
+
+  Widget _accountRow(MailStatus account) {
+    final selected = _historyId == account.id;
+    return Container(
+      color: selected ? context.palette.well : null,
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  account.label,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  [
+                    if (account.address != account.label) account.address,
+                    account.folder,
+                    account.schedule,
+                  ].join(' · '),
+                  style: context.deskMeta,
+                ),
+                if (account.lastError.isNotEmpty)
+                  Text(
+                    tr('Last fetch failed: {0}', [account.lastError]),
+                    key: Key('mail-error-${account.id}'),
+                    style: context.deskMeta.copyWith(
+                      color: context.palette.errorInk,
+                    ),
+                  )
+                else if (account.lastResult != null)
+                  Text(account.lastResult!.summary, style: context.deskMeta),
+              ],
+            ),
+          ),
+          TextButton(
+            key: Key('mail-history-${account.id}'),
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                    _historyId = selected ? null : account.id;
+                    _message = null;
+                    _showInboxLink = false;
+                  }),
+            child: Text(selected ? tr('All mailboxes') : tr('Fetch history')),
+          ),
+          OutlinedButton(
+            key: Key('mail-sync-${account.id}'),
+            onPressed: _busy || account.running || !account.configured
+                ? null
+                : () => _sync(account),
+            child: Text(account.running ? tr('Fetching…') : tr('Fetch now')),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final message = _message?.call() ?? '';
-    final status = _status;
-    final log = status?.log ?? const <MailLogEntry>[];
-    final running = status?.running ?? false;
-    final canSync = !_busy && !running && (status?.configured ?? false);
+    final accounts = _status?.accounts ?? const <MailStatus>[];
+    final multi = accounts.length > 1;
+    final single = accounts.singleOrNull;
+    final status = single ?? _status;
+    final selected = accounts.where((a) => a.id == _historyId).firstOrNull;
+    final log = selected?.log ?? _status?.log ?? const <MailLogEntry>[];
+    final running =
+        (status?.running ?? false) || accounts.any((a) => a.running);
+    final canSync =
+        !_busy &&
+        !running &&
+        (multi
+            ? accounts.any((a) => a.configured)
+            : status?.configured == true);
+    final showMailbox =
+        selected == null &&
+        (multi ||
+            log.any(
+              (entry) =>
+                  entry.mailbox.isNotEmpty && entry.mailbox != single?.address,
+            ));
+    final showInbox = _showInboxLink || log.any((e) => e.doc != null);
+    final labels = {for (final account in accounts) account.id: account.label};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: widget.onBack,
-            icon: const Icon(Icons.arrow_back, size: 16),
-            label: Text(tr('Back to invoice sources')),
-          ),
+        Row(
+          children: [
+            TextButton.icon(
+              onPressed: widget.onBack,
+              icon: const Icon(Icons.arrow_back, size: 16),
+              label: Text(tr('Back to invoice sources')),
+            ),
+            const Spacer(),
+            if (widget.isAdmin && widget.onOpenSettings != null)
+              TextButton.icon(
+                key: const Key('mail-open-settings'),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        final epoch = widget.api.epoch;
+                        await widget.onOpenSettings!();
+                        if (!_stillValid(epoch)) return;
+                        await _reloadAfterSettings();
+                      },
+                icon: const Icon(Icons.settings_outlined, size: 18),
+                label: Text(tr('Mailbox settings')),
+              ),
+          ],
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
             color: context.palette.paper,
@@ -1564,6 +1713,11 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
                           Text(
                             status == null
                                 ? tr('Reading mailbox status…')
+                                : multi
+                                ? tr(
+                                    'Mailboxes: {0}. Manual fetch includes paused mailboxes.',
+                                    [accounts.length],
+                                  )
                                 : status.line,
                             key: Key('mail-status'),
                             style: context.deskMeta,
@@ -1580,14 +1734,41 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      onPressed: canSync ? _sync : null,
-                      child: Text(running ? tr('Fetching…') : tr('Fetch now')),
+                      onPressed: canSync ? () => _sync(single) : null,
+                      child: Text(
+                        running
+                            ? tr('Fetching…')
+                            : multi
+                            ? tr('Fetch all')
+                            : tr('Fetch now'),
+                      ),
                     ),
                   ],
                 ),
               ),
               if (_busy) LinearProgressIndicator(minHeight: 2),
-              if ((status?.lastError ?? '').isNotEmpty)
+              if (_statusError != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    _statusError!,
+                    style: TextStyle(color: context.palette.errorInk),
+                  ),
+                ),
+              if (multi) ...[
+                context.palette.rule,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 340),
+                  child: ListView.separated(
+                    primary: false,
+                    shrinkWrap: true,
+                    itemCount: accounts.length,
+                    itemBuilder: (_, index) => _accountRow(accounts[index]),
+                    separatorBuilder: (_, _) => context.palette.rule,
+                  ),
+                ),
+              ],
+              if (!multi && (status?.lastError ?? '').isNotEmpty)
                 Container(
                   key: const Key('mail-error'),
                   color: context.palette.errorSurface,
@@ -1601,6 +1782,31 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
                   ),
                 ),
               Divider(height: 1, color: context.palette.hairline),
+              if (message.isNotEmpty || showInbox || selected != null)
+                Container(
+                  color: context.palette.well,
+                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          message.isNotEmpty
+                              ? message
+                              : [
+                                  tr('Fetch history'),
+                                  if (selected != null) selected.label,
+                                ].join(' · '),
+                          key: const Key('mail-message'),
+                        ),
+                      ),
+                      if (showInbox)
+                        TextButton(
+                          onPressed: widget.onOpenInbox,
+                          child: Text(tr('View inbox ↗')),
+                        ),
+                    ],
+                  ),
+                ),
               if (log.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(32),
@@ -1612,20 +1818,7 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        (status?.configured ?? false)
-                            ? tr(
-                                'Select “Fetch now” or wait for the next scheduled fetch.',
-                              )
-                            : widget.isAdmin
-                            ? tr(
-                                'Enter the invoice mailbox details below and save.',
-                              )
-                            : tr(
-                                'Contact an administrator to set up the invoice mailbox.',
-                              ),
-                        style: context.deskMeta,
-                      ),
+                      Text(_emptyHint(status, multi), style: context.deskMeta),
                     ],
                   ),
                 )
@@ -1642,6 +1835,8 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
                       horizontalMargin: 24,
                       columns: [
                         DataColumn(label: Text(tr('Time'))),
+                        if (showMailbox)
+                          DataColumn(label: Text(tr('Invoice mailbox'))),
                         DataColumn(label: Text(tr('Sender'))),
                         DataColumn(label: Text(tr('Subject'))),
                         DataColumn(label: Text(tr('Attachments'))),
@@ -1652,6 +1847,14 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
                           DataRow(
                             cells: [
                               DataCell(Text(entry.time)),
+                              if (showMailbox)
+                                DataCell(
+                                  Text(
+                                    entry.mailbox.isNotEmpty
+                                        ? entry.mailbox
+                                        : labels[entry.accountId] ?? '—',
+                                  ),
+                                ),
                               DataCell(
                                 ConstrainedBox(
                                   constraints: const BoxConstraints(
@@ -1702,40 +1905,15 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
                 child: Text(mailLinkNote, style: context.deskMeta),
               ),
-              if (message.isNotEmpty)
-                Container(
-                  color: context.palette.well,
-                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(message, key: const Key('mail-message')),
-                      ),
-                      if (_showInboxLink)
-                        TextButton(
-                          onPressed: widget.onOpenInbox,
-                          child: Text(tr('View inbox ↗')),
-                        ),
-                    ],
-                  ),
-                ),
             ],
           ),
         ),
-        if (widget.isAdmin && widget.onOpenSettings != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () async {
-                await widget.onOpenSettings!();
-                if (mounted) await _loadStatus();
-              },
-              icon: const Icon(Icons.settings_outlined),
-              label: Text(tr('Mailbox settings')),
-            ),
-          )
-        else if (widget.isAdmin)
-          DesktopMailboxSettings(api: widget.api, onSaved: _loadStatus),
+        if (widget.isAdmin && widget.onOpenSettings == null && status != null)
+          DesktopMailboxSettings(
+            api: widget.api,
+            onSaved: _reloadAfterSettings,
+            legacy: _status!.accounts == null,
+          ),
       ],
     );
   }
@@ -1744,7 +1922,13 @@ class _DesktopMailPanelState extends State<DesktopMailPanel> {
 class DesktopMailboxSettings extends StatefulWidget {
   final DesktopApiClient api;
   final Future<void> Function()? onSaved;
-  const DesktopMailboxSettings({super.key, required this.api, this.onSaved});
+  final bool legacy;
+  const DesktopMailboxSettings({
+    super.key,
+    required this.api,
+    this.onSaved,
+    this.legacy = false,
+  });
 
   @override
   State<DesktopMailboxSettings> createState() => _DesktopMailboxSettingsState();
@@ -1752,7 +1936,9 @@ class DesktopMailboxSettings extends StatefulWidget {
 
 class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
   bool _busy = false;
+  final _accounts = <MailSettings>[];
   MailSettings? _settings;
+  final _name = TextEditingController();
   String _preset = 'exmail';
   bool _enabled = false;
   ValueGetter<String>? _formMessage;
@@ -1763,6 +1949,8 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
   final _folder = TextEditingController(text: 'INBOX');
   final _interval = TextEditingController(text: '10');
   final _lookback = TextEditingController(text: '30');
+  final _linkHosts = TextEditingController();
+  final _linkSenders = TextEditingController();
 
   @override
   void initState() {
@@ -1773,6 +1961,7 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
   @override
   void dispose() {
     for (final controller in [
+      _name,
       _host,
       _port,
       _user,
@@ -1780,6 +1969,8 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
       _folder,
       _interval,
       _lookback,
+      _linkHosts,
+      _linkSenders,
     ]) {
       controller.dispose();
     }
@@ -1791,8 +1982,15 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
   Future<void> _loadSettings() async {
     final startEpoch = widget.api.epoch;
     try {
-      final settings = await widget.api.mailSettings();
-      if (_stillValid(startEpoch)) _fill(settings);
+      if (widget.legacy) {
+        final settings = await widget.api.mailSettings();
+        if (_stillValid(startEpoch)) _fill(settings);
+        return;
+      }
+      final accounts = await widget.api.mailAccounts();
+      if (!_stillValid(startEpoch)) return;
+      _accounts.addAll(accounts);
+      _fill(accounts.firstOrNull ?? const MailSettings());
     } on DesktopStaleWorkspaceException {
       return;
     } on DesktopApiException catch (err) {
@@ -1805,6 +2003,8 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
   void _fill(MailSettings settings) {
     setState(() {
       _settings = settings;
+      _formMessage = null;
+      _name.text = settings.name;
       _preset = mailPresetForHost(settings.host);
       final preset = mailPresets.firstWhere((p) => p.key == _preset);
       _host.text = settings.host.isEmpty ? preset.host : settings.host;
@@ -1814,6 +2014,8 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
       _folder.text = settings.folder;
       _interval.text = '${settings.intervalMinutes}';
       _lookback.text = '${settings.lookbackDays}';
+      _linkHosts.text = settings.linkHosts;
+      _linkSenders.text = settings.linkSenders;
       _enabled = settings.enabled;
     });
   }
@@ -1822,16 +2024,26 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
     int number(TextEditingController c, int fallback) =>
         int.tryParse(c.text.trim()) ?? fallback;
     final password = _password.text.trim();
-    return {
-      'host': _host.text.trim(),
-      'port': number(_port, 993),
-      'username': _user.text.trim(),
-      'folder': _folder.text.trim().isEmpty ? 'INBOX' : _folder.text.trim(),
-      'enabled': _enabled,
-      'interval_minutes': number(_interval, 10),
-      'lookback_days': number(_lookback, 30),
-      if (password.isNotEmpty) 'password': password,
-    };
+    final draft = MailSettings(
+      name: _name.text.trim(),
+      host: _host.text.trim(),
+      port: number(_port, 993),
+      username: _user.text.trim(),
+      folder: _folder.text.trim().isEmpty ? 'INBOX' : _folder.text.trim(),
+      linkHosts: _linkHosts.text.trim(),
+      linkSenders: _linkSenders.text.trim(),
+      enabled: _enabled,
+      intervalMinutes: number(_interval, 10),
+      lookbackDays: number(_lookback, 30),
+    );
+    final body = draft.toJson();
+    if (_settings!.linkHosts.isNotEmpty) body['link_hosts'] = draft.linkHosts;
+    if (_settings!.linkSenders.isNotEmpty) {
+      body['link_senders'] = draft.linkSenders;
+    }
+    if (widget.legacy) body.remove('name');
+    if (password.isNotEmpty) body['password'] = password;
+    return body;
   }
 
   Future<void> _run(Future<void> Function(int startEpoch) task) async {
@@ -1842,6 +2054,10 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
       await task(startEpoch);
     } on DesktopStaleWorkspaceException {
       return;
+    } on DesktopApiException catch (err) {
+      if (_stillValid(startEpoch)) {
+        setState(() => _formMessage = () => err.message);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1849,36 +2065,146 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
 
   Future<void> _test() => _run((startEpoch) async {
     setState(() => _formMessage = () => tr('Connecting to mailbox…'));
-    try {
-      final result = await widget.api.testMail(_payload());
-      if (_stillValid(startEpoch)) {
-        setState(
-          () => _formMessage = () => tr('Connected. Messages in “{0}”: {1}.', [
-            result.folder,
-            result.messages,
-          ]),
-        );
-      }
-    } on DesktopApiException catch (err) {
-      if (_stillValid(startEpoch)) {
-        setState(() => _formMessage = () => err.message);
-      }
+    final result = widget.legacy
+        ? await widget.api.testMail(_payload())
+        : await widget.api.testMailAccount(_settings!.id, _payload());
+    if (_stillValid(startEpoch)) {
+      setState(
+        () => _formMessage = () => tr('Connected. Messages in “{0}”: {1}.', [
+          result.folder,
+          result.messages,
+        ]),
+      );
     }
   });
 
   Future<void> _save() => _run((startEpoch) async {
-    try {
-      final saved = await widget.api.saveMailSettings(_payload());
-      if (!_stillValid(startEpoch)) return;
-      _fill(saved);
-      setState(() => _formMessage = () => tr('Saved.'));
-      await widget.onSaved?.call();
-    } on DesktopApiException catch (err) {
-      if (_stillValid(startEpoch)) {
-        setState(() => _formMessage = () => err.message);
+    final saved = widget.legacy
+        ? await widget.api.saveMailSettings(_payload())
+        : await widget.api.saveMailAccount(_settings!.id, _payload());
+    if (!_stillValid(startEpoch)) return;
+    if (!widget.legacy) {
+      final index = _accounts.indexWhere((item) => item.id == saved.id);
+      if (index < 0) {
+        _accounts.add(saved);
+      } else {
+        _accounts[index] = saved;
       }
     }
+    _fill(saved);
+    setState(() => _formMessage = () => tr('Saved.'));
+    await widget.onSaved?.call();
   });
+
+  Future<void> _toggle(MailSettings account) => _run((startEpoch) async {
+    // Only send saved values, even if another mailbox has an unsaved draft.
+    final saved = await widget.api.saveMailAccount(account.id, {
+      ...account.toJson(),
+      'enabled': !account.enabled,
+    });
+    if (!_stillValid(startEpoch)) return;
+    setState(() {
+      _accounts[_accounts.indexOf(account)] = saved;
+      if (_settings?.id == saved.id) {
+        _settings = saved;
+        _enabled = saved.enabled;
+      }
+      _formMessage = null;
+    });
+    await widget.onSaved?.call();
+  });
+
+  Future<void> _delete(MailSettings account) async {
+    final epoch = widget.api.epoch;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: context.palette.paper,
+        shape: controlShape,
+        title: Text(tr('Delete mailbox')),
+        content: Text(
+          tr('Delete “{0}”? Previously imported documents will be kept.', [
+            account.name.isEmpty
+                ? account.username
+                : '${account.name} · ${account.username}',
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('Cancel')),
+          ),
+          FilledButton(
+            key: const Key('mail-confirm-delete'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('Delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !_stillValid(epoch)) return;
+    await _run((startEpoch) async {
+      await widget.api.deleteMailAccount(account.id);
+      if (!_stillValid(startEpoch)) return;
+      setState(() => _accounts.remove(account));
+      if (_settings?.id == account.id) {
+        _fill(_accounts.firstOrNull ?? const MailSettings());
+      }
+      await widget.onSaved?.call();
+    });
+  }
+
+  Widget _accountRow(MailSettings account) {
+    final selected = _settings?.id == account.id;
+    return Container(
+      color: selected ? context.palette.well : null,
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  account.label,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  [
+                    if (account.name.isNotEmpty) account.username,
+                    account.folder,
+                    account.enabled
+                        ? tr('Sync every {0} minutes', [
+                            account.intervalMinutes,
+                          ])
+                        : tr('Automatic sync off'),
+                  ].join(' · '),
+                  style: context.deskMeta,
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            key: Key('mail-edit-${account.id}'),
+            onPressed: _busy ? null : () => _fill(account),
+            child: Text(tr('Edit')),
+          ),
+          TextButton(
+            key: Key('mail-toggle-${account.id}'),
+            onPressed: _busy ? null : () => _toggle(account),
+            child: Text(account.enabled ? tr('Pause') : tr('Resume')),
+          ),
+          IconButton(
+            key: Key('mail-delete-${account.id}'),
+            tooltip: tr('Delete mailbox'),
+            color: context.palette.errorInk,
+            onPressed: _busy ? null : () => _delete(account),
+            icon: const Icon(Icons.delete_outline, size: 19),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _field(
     String key,
@@ -1889,7 +2215,7 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
     String? helper,
     bool number = false,
   }) => SizedBox(
-    width: 360,
+    width: 310,
     child: TextField(
       key: Key(key),
       controller: controller,
@@ -1931,140 +2257,205 @@ class _DesktopMailboxSettingsState extends State<DesktopMailboxSettings> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            tr('Mailbox settings'),
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          Row(
+            children: [
+              Expanded(
+                child: Text(tr('Mailbox settings'), style: context.deskSection),
+              ),
+              if (!widget.legacy && _accounts.isNotEmpty)
+                OutlinedButton.icon(
+                  key: const Key('mail-add'),
+                  onPressed: _busy ? null : () => _fill(const MailSettings()),
+                  icon: const Icon(Icons.add, size: 17),
+                  label: Text(tr('Add mailbox')),
+                ),
+            ],
           ),
           const SizedBox(height: 4),
           Text(
             tr(
-              'An administrator sets this up once. Billdesk checks for attachments and scans their contents, importing only invoices and receipts into the inbox. It leaves read status unchanged and does not store message bodies.',
+              'Administrators can schedule each mailbox. Billdesk checks files before importing invoices and receipts, leaves read status unchanged and does not save message bodies.',
             ),
             style: context.deskMeta,
           ),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 16,
-            runSpacing: 12,
-            children: [
-              SizedBox(
-                width: 360,
-                child: DropdownButtonFormField<String>(
-                  key: const Key('mail-preset'),
-                  initialValue: _preset,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: tr('Email provider'),
-                    filled: true,
-                    fillColor: context.palette.well,
-                    border: UnderlineInputBorder(),
-                  ),
-                  items: [
-                    for (final preset in mailPresets)
-                      DropdownMenuItem(
-                        value: preset.key,
-                        child: Text(
-                          preset.name,
-                          overflow: TextOverflow.ellipsis,
+          if (_settings == null) ...[
+            if (formMessage.isEmpty)
+              const LinearProgressIndicator(minHeight: 2)
+            else
+              TextButton(
+                onPressed: () => _run((_) => _loadSettings()),
+                child: Text(tr('Retry')),
+              ),
+          ] else ...[
+            if (_accounts.isNotEmpty) ...[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 210),
+                child: ListView.separated(
+                  primary: false,
+                  shrinkWrap: true,
+                  itemCount: _accounts.length,
+                  itemBuilder: (_, index) => _accountRow(_accounts[index]),
+                  separatorBuilder: (_, _) => context.palette.rule,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _settings!.id == 0 ? tr('Add mailbox') : tr('Edit mailbox'),
+                style: context.deskSection,
+              ),
+              const SizedBox(height: 12),
+            ],
+            Wrap(
+              spacing: 16,
+              runSpacing: 12,
+              children: [
+                if (!widget.legacy)
+                  _field('mail-name', tr('Mailbox name'), _name),
+                SizedBox(
+                  width: 310,
+                  child: DropdownButtonFormField<String>(
+                    key: const Key('mail-preset'),
+                    initialValue: _preset,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: tr('Email provider'),
+                      filled: true,
+                      fillColor: context.palette.well,
+                      border: UnderlineInputBorder(),
+                    ),
+                    items: [
+                      for (final preset in mailPresets)
+                        DropdownMenuItem(
+                          value: preset.key,
+                          child: Text(
+                            preset.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (value) {
+                            if (value == null) return;
+                            final preset = mailPresets.firstWhere(
+                              (p) => p.key == value,
+                            );
+                            setState(() {
+                              _preset = value;
+                              if (preset.host.isNotEmpty) {
+                                _host.text = preset.host;
+                                _port.text = '${preset.port}';
+                              }
+                            });
+                          },
+                  ),
+                ),
+                _field('mail-host', tr('Incoming mail server (IMAP)'), _host),
+                _field('mail-port', tr('Port (SSL)'), _port, number: true),
+                _field(
+                  'mail-user',
+                  tr('Email account'),
+                  _user,
+                  hint: tr('For example, fapiao@company.com'),
+                ),
+                _field(
+                  'mail-password',
+                  tr('Authorization code'),
+                  _password,
+                  obscure: true,
+                  hint: saved
+                      ? tr('Saved. Leave blank to keep the current value')
+                      : null,
+                  helper: saved
+                      ? tr('Saved')
+                      : tr('No authorization code saved'),
+                ),
+                _field('mail-folder', tr('Folder'), _folder),
+                _field(
+                  'mail-interval',
+                  tr('Fetch interval (minutes, minimum 5)'),
+                  _interval,
+                  number: true,
+                ),
+                _field(
+                  'mail-lookback',
+                  tr('Days of mail to fetch on first sync'),
+                  _lookback,
+                  number: true,
+                ),
+                if (!widget.legacy) ...[
+                  _field(
+                    'mail-link-hosts',
+                    tr('Trusted download hosts (blank to disable)'),
+                    _linkHosts,
+                    hint: 'bills.example.com',
+                  ),
+                  _field(
+                    'mail-link-senders',
+                    tr('Restrict senders (optional)'),
+                    _linkSenders,
+                    hint: 'billing@example.com',
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Checkbox(
+                  key: const Key('mail-enabled'),
+                  value: _enabled,
                   onChanged: _busy
                       ? null
-                      : (value) {
-                          if (value == null) return;
-                          final preset = mailPresets.firstWhere(
-                            (p) => p.key == value,
-                          );
-                          setState(() {
-                            _preset = value;
-                            if (preset.host.isNotEmpty) {
-                              _host.text = preset.host;
-                              _port.text = '${preset.port}';
-                            }
-                          });
-                        },
+                      : (value) => setState(() => _enabled = value ?? false),
                 ),
-              ),
-              _field('mail-host', tr('Incoming mail server (IMAP)'), _host),
-              _field('mail-port', tr('Port (SSL)'), _port, number: true),
-              _field(
-                'mail-user',
-                tr('Email account'),
-                _user,
-                hint: tr('For example, fapiao@company.com'),
-              ),
-              _field(
-                'mail-password',
-                tr('Authorization code'),
-                _password,
-                obscure: true,
-                hint: saved
-                    ? tr('Saved. Leave blank to keep the current value')
-                    : null,
-                helper: saved ? tr('Saved') : tr('No authorization code saved'),
-              ),
-              _field('mail-folder', tr('Folder'), _folder),
-              _field(
-                'mail-interval',
-                tr('Fetch interval (minutes, minimum 5)'),
-                _interval,
-                number: true,
-              ),
-              _field(
-                'mail-lookback',
-                tr('Days of mail to fetch on first sync'),
-                _lookback,
-                number: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Checkbox(
-                key: const Key('mail-enabled'),
-                value: _enabled,
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() => _enabled = value ?? false),
-              ),
+                Text(
+                  tr('Fetch mail automatically'),
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+            if (!widget.legacy) ...[
               Text(
-                tr('Fetch mail automatically'),
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-          Text(mailPresetNote(_preset), style: context.deskMeta),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              OutlinedButton(
-                key: const Key('mail-test'),
-                style: OutlinedButton.styleFrom(
-                  shape: controlShape,
-                  minimumSize: Size(0, 40),
-                  side: BorderSide(color: context.palette.hairline),
-                  foregroundColor: context.palette.ink,
+                tr(
+                  'Enter only trusted invoice provider hostnames, such as bills.example.com. Separate exact hosts or sender addresses with commas. With no sender restriction, anyone can trigger a download from a trusted host.',
                 ),
-                onPressed: (_busy || unsupported) ? null : _test,
-                child: Text(tr('Test connection')),
+                style: context.deskMeta,
               ),
-              const SizedBox(width: 8),
-              FilledButton(
-                key: const Key('mail-save'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  textStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+              const SizedBox(height: 8),
+            ],
+            Text(mailPresetNote(_preset), style: context.deskMeta),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                OutlinedButton(
+                  key: const Key('mail-test'),
+                  style: OutlinedButton.styleFrom(
+                    shape: controlShape,
+                    minimumSize: Size(0, 40),
+                    side: BorderSide(color: context.palette.hairline),
+                    foregroundColor: context.palette.ink,
                   ),
+                  onPressed: (_busy || unsupported) ? null : _test,
+                  child: Text(tr('Test connection')),
                 ),
-                onPressed: (_busy || unsupported) ? null : _save,
-                child: Text(tr('Save')),
-              ),
-            ],
-          ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  key: const Key('mail-save'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onPressed: (_busy || unsupported) ? null : _save,
+                  child: Text(tr('Save')),
+                ),
+              ],
+            ),
+          ],
           if (formMessage.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 10),

@@ -7,7 +7,7 @@ Local processing takes place on the device or computer running the relevant feat
 - **Workspace service.** A source run uses `data/` beside `serve.py`. The packaged desktop launcher defaults to `billdesk-workspace` in application support. `BILLDESK_DATA` overrides the location. Paths below use `data/` for the active service directory.
 - **SQLite ledger.** The service stores original file contents and attachments, filenames, hashes, extracted text, invoice fields, tax IDs, company and classification records, review history and actor details. It also stores member and device records, integration settings, mail logs and Odoo submission records. Member passwords use salted scrypt hashes. Session, invitation and device tokens are hashed on the service. The live database and its journal files have no application-level encryption.
 - **Service files.** The initial setup code is in `data/bootstrap.token` until setup completes. The phone listener uses `data/device.key` and `data/device.pem`. The intake folder can retain originals after import. The `data/aliyun-browser/` profile can retain signed-in browser state.
-- **Desktop and browser.** The desktop stores session cookies by workspace origin in `billdesk-desktop/sessions.json` in application support. Language, appearance and workspace preferences are local. Browser pages use local storage for language. The web workbench uses a session cookie. Clipboard history, mail drafts and screenshots can contain invitation or pairing secrets.
+- **Desktop and browser.** The desktop stores session cookies by workspace origin in `billdesk-desktop/sessions.json` in application support. Language, appearance and workspace preferences are local. Browser pages use local storage for language and per-account appearance. Desktop appearance preferences are stored separately per account in the local application support directory. The web workbench uses a session cookie. Clipboard history, mail drafts and screenshots can contain invitation or pairing secrets.
 - **Phone.** The app keeps files and SQLite records on the device, with separate storage for shared ledgers. The remembered connection includes the address, certificate fingerprint, device token and member information in local SQLite preferences. Revoking access cannot erase downloaded files or exports.
 
 ### Integration credentials
@@ -15,6 +15,8 @@ Local processing takes place on the device or computer running the relevant feat
 The service writes the AI endpoint and API key to `data/ai-assist.secret` as plaintext JSON and the IMAP password to `data/mail-intake.secret` as plaintext. Both `data/*.secret` files use mode `0600` on POSIX systems. This restricts file access to the owner but provides no encryption. Check access controls on the actual host, especially on Windows. Disabling a feature can leave its credential on disk.
 
 The Odoo connector reads `BILLDESK_ODOO_*` from the service process environment, including the login and API key. Protect launch configuration, inherited environments and diagnostic output. Keep credentials out of the repository, app bundle and shell history.
+
+Each mailbox has its own plaintext credential file. The first mailbox can use the original `data/mail-intake.secret` path. Additional credentials use `data/mail-intake-<id>.secret` with the same file permissions. Pausing automatic retrieval keeps the credential available for manual retrieval. Removing a configuration deletes its local credential file. Imported documents, sync positions and recent logs including mailbox addresses remain in the ledger. Restoring a ledger backup keeps current mailbox settings and credentials.
 
 ## When data moves
 
@@ -43,3 +45,9 @@ While the service runs, it checks for a daily automatic snapshot and prunes auto
 SQLite snapshots exclude separate files such as `*.secret`, TLS keys, the browser profile and pending intake files, as well as process environment variables and client storage. A full filesystem backup or the [macOS updater](mobile/lib/desktop/desktop_updater.dart)'s `.pre-update-*` directory copy can include the live database, plaintext secrets, keys and browser state together. These copies have no added ledger-snapshot encryption.
 
 Use restricted accounts and encrypted storage. When removing data, account for device caches, exports, intake files, mailbox originals, provider records, snapshots, update copies and system backups separately. Coordinate shared-ledger retention and removal with the workspace administrator. Report suspected exposure through the [security reporting process](SECURITY.md).
+
+## Optional invoice downloads and image checks
+
+Each mailbox can opt into fetching invoice links by specifying exact trusted HTTPS hosts. With this enabled the service can read message bodies and contact those hosts, which can see the requested URL, time and service IP. Visiting a signed URL may consume it. A From filter only compares the address printed in the message. It does not verify the sender. Leave the hosts blank to disable requests. The downloader has no browser session and does not send IMAP passwords or cookies.
+
+Vision comparison is separate from text completion. After you confirm the provider and model for an invoice, the workspace sends re-encoded images of the original pages to that provider. Visible names, tax IDs and other personal details are included. Results are shown for review without automatically changing the ledger. Only use a provider approved to process these documents.

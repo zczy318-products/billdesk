@@ -301,5 +301,20 @@
   "Confirm review for {0} documents?": "确认复核 {0} 份？",
   "Save {0} documents as drafts?": "保存草稿 {0} 份？",
   "Confirm approval": "确定确认复核",
-  "Confirm saving drafts": "确定保存草稿"
+  "Confirm saving drafts": "确定保存草稿",
+  "Vision model": "视觉模型",
+  "With AI fill enabled, reviewers can confirm sending invoice images for a separate check. Supports images and PDFs up to 5 pages. Custom providers require a vision model.": "启用 AI 补全后，可在复核时单独确认发送单据图片进行核对。支持图片和最多 5 页的 PDF。自定义服务需填写视觉模型。",
+  "Enter a valid vision model name, such as qwen3-vl-plus.": "请填写有效的视觉模型名称，例如 qwen3-vl-plus。",
+  "Check image": "视觉核对",
+  "Checking image…": "正在核对图片…",
+  "Send images of all {0} page(s) of this document to {1} (model {2})? Images may contain names, tax IDs and amounts. The check leaves your form unchanged.": "将当前单据的全部 {0} 页图片发送至 {1}（模型 {2}）？图片可能包含姓名、税号和金额。核对结果仅供参考，不会修改表单。",
+  "OCR vs. vision model · Differences: {0}. Verify against the original. Your form is unchanged.": "OCR 与视觉模型核对 · {0} 项差异。请对照原件复核，表单未改动。",
+  "Difference · {0}": "差异 · {0}",
+  "OCR: {0} · Vision: {1}": "OCR：{0}　视觉模型：{1}",
+  "Not detected": "未识别",
+  "The document or model settings changed. Reopen the review and confirm again.": "单据或模型设置已变化，请重新打开复核窗口后再确认发送。",
+  "Could not prepare the document images. Check the recognition results and file. PDFs can have up to 5 pages.": "无法准备单据图片。请检查识别结果和文件，PDF 最多支持 5 页。",
+  "The vision model returned no usable fields. Check the original manually.": "视觉模型未返回可核对的字段，请人工核对原件。",
+  "Image check failed. Check the model settings and network, then try again.": "视觉核对失败，请检查模型设置和网络后重试。",
+  "Send images": "发送图片"
 }

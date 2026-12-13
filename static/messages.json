@@ -1,5 +1,81 @@
 {
   "messages": {
+    "mailLinkHosts": [
+      "可信下载主机（留空关闭）",
+      "Trusted download hosts (blank to disable)"
+    ],
+    "mailLinkSenders": [
+      "限定发件人（可选）",
+      "Restrict senders (optional)"
+    ],
+    "mailLinkHelp": [
+      "仅填写你信任的发票服务主机名，如 bills.example.com。多个主机名或发件人邮箱用逗号分隔，须完整匹配。留空发件人时，任何人发来的可信链接都可触发下载。",
+      "Enter only trusted invoice provider hostnames, such as bills.example.com. Separate exact hosts or sender addresses with commas. With no sender restriction, anyone can trigger a download from a trusted host."
+    ],
+    "mailLinkNote": [
+      "没有可导入附件时，可从本邮箱指定的 HTTPS 主机下载发票。跳转主机也须列入名单。需要登录、验证码或运行脚本的页面请手动下载上传。",
+      "If no attachment is imported, Billdesk can download invoices from this mailbox’s trusted HTTPS hosts. Include redirect hosts too. For pages requiring sign-in, a code or scripts, download and upload manually."
+    ],
+    "mailIntakePrivacy": [
+      "管理员可按邮箱设置自动收取。仅导入通过识别的发票和票据，不改变邮件已读状态，不保存正文。",
+      "Administrators can schedule each mailbox. Billdesk checks files before importing invoices and receipts, leaves read status unchanged and does not save message bodies."
+    ],
+    "visionModel": [
+      "视觉模型",
+      "Vision model"
+    ],
+    "visionNote": [
+      "启用 AI 补全后，可在复核时单独确认发送单据图片进行核对。支持图片和最多 5 页的 PDF。自定义服务需填写视觉模型。",
+      "With AI fill enabled, reviewers can confirm sending invoice images for a separate check. Supports images and PDFs up to 5 pages. Custom providers require a vision model."
+    ],
+    "visionInvalidModel": [
+      "请填写有效的视觉模型名称，例如 qwen3-vl-plus。",
+      "Enter a valid vision model name, such as qwen3-vl-plus."
+    ],
+    "visionCheck": [
+      "视觉核对",
+      "Check image"
+    ],
+    "visionChecking": [
+      "正在核对图片…",
+      "Checking image…"
+    ],
+    "visionConfirm": [
+      "将当前单据的全部 {0} 页图片发送至 {1}（模型 {2}）？图片可能包含姓名、税号和金额。核对结果仅供参考，不会修改表单。",
+      "Send images of all {0} page(s) of this document to {1} (model {2})? Images may contain names, tax IDs and amounts. The check leaves your form unchanged."
+    ],
+    "visionSummary": [
+      "OCR 与视觉模型核对 · {0} 项差异。请对照原件复核，表单未改动。",
+      "OCR vs. vision model · Differences: {0}. Verify against the original. Your form is unchanged."
+    ],
+    "visionDifference": [
+      "差异 · {0}",
+      "Difference · {0}"
+    ],
+    "visionValues": [
+      "OCR：{0}　视觉模型：{1}",
+      "OCR: {0} · Vision: {1}"
+    ],
+    "visionMissing": [
+      "未识别",
+      "Not detected"
+    ],
+    "visionChanged": [
+      "单据或模型设置已变化，请重新打开复核窗口后再确认发送。",
+      "The document or model settings changed. Reopen the review and confirm again."
+    ],
+    "visionUnavailable": [
+      "无法准备单据图片。请检查识别结果和文件，PDF 最多支持 5 页。",
+      "Could not prepare the document images. Check the recognition results and file. PDFs can have up to 5 pages."
+    ],
+    "visionInvalidResult": [
+      "视觉模型未返回可核对的字段，请人工核对原件。",
+      "The vision model returned no usable fields. Check the original manually."
+    ],
+    "visionFailed": [
+      "视觉核对失败，请检查模型设置和网络后重试。",
+      "Image check failed. Check the model settings and network, then try again."
+    ],
     "language": [
       "语言",
       "Language"
@@ -19,6 +95,126 @@
     "pendingUnit": [
       "张",
       "invoice{0:s}"
+    ],
+    "appearanceSettings": [
+      "外观设置",
+      "Appearance settings"
+    ],
+    "appearance": [
+      "外观",
+      "Appearance"
+    ],
+    "appearanceLayout": [
+      "布局",
+      "Layout"
+    ],
+    "appearancePalette": [
+      "配色",
+      "Palette"
+    ],
+    "appearanceMode": [
+      "明暗模式",
+      "Mode"
+    ],
+    "appearanceDensity": [
+      "数据密度",
+      "Data density"
+    ],
+    "appearanceClassic": [
+      "经典",
+      "Classic"
+    ],
+    "appearanceModern": [
+      "现代",
+      "Modern"
+    ],
+    "appearanceJade": [
+      "青瓷",
+      "Jade"
+    ],
+    "appearanceIndigo": [
+      "靛蓝",
+      "Indigo"
+    ],
+    "appearanceMidnight": [
+      "午夜",
+      "Midnight"
+    ],
+    "appearanceLight": [
+      "浅色",
+      "Light"
+    ],
+    "appearanceDark": [
+      "深色",
+      "Dark"
+    ],
+    "appearanceSystem": [
+      "跟随系统",
+      "System"
+    ],
+    "appearanceStandard": [
+      "标准",
+      "Standard"
+    ],
+    "appearanceCompact": [
+      "紧凑",
+      "Compact"
+    ],
+    "appearanceDone": [
+      "完成",
+      "Done"
+    ],
+    "appearanceReset": [
+      "恢复默认",
+      "Reset to defaults"
+    ],
+    "appearancePreview": [
+      "实时预览",
+      "Live preview"
+    ],
+    "appearanceHint": [
+      "更改会立即生效，仅保存在此浏览器的当前账号下。",
+      "Changes apply immediately and are saved for your account in this browser."
+    ],
+    "appearanceUnavailable": [
+      "浏览器未能保存外观设置。更改仅在本次使用期间生效。",
+      "Your browser could not save these settings. Changes apply for this session only."
+    ],
+    "appearanceWorkspace": [
+      "工作空间",
+      "Workspace"
+    ],
+    "appearanceManage": [
+      "管理与连接",
+      "Management"
+    ],
+    "financeOverview": [
+      "财务概览",
+      "Financial overview"
+    ],
+    "reviewProgress": [
+      "复核进度",
+      "Review progress"
+    ],
+    "reviewCompletion": [
+      "完成率",
+      "Reviewed"
+    ],
+    "allDocuments": [
+      "全部单据",
+      "All documents"
+    ],
+    "awaitingCheck": [
+      "待核查",
+      "Needs attention"
+    ],
+    "overviewRecent": [
+      "待办发票",
+      "Pending invoices"
+    ],
+    "overviewImport": [
+      "导入发票",
+      "Import invoices"
     ],
     "billdeskSharedWorkspace": [
       "青账 · 共享工作台",
@@ -610,7 +806,71 @@
     ],
     "invoiceMailbox": [
       "收票邮箱",
-      "Invoice mailbox"
+      "Invoice mailboxes"
+    ],
+    "addMailbox": [
+      "添加邮箱",
+      "Add mailbox"
+    ],
+    "editMailbox": [
+      "编辑邮箱 · {0}",
+      "Edit mailbox · {0}"
+    ],
+    "mailboxName": [
+      "邮箱名称",
+      "Mailbox name"
+    ],
+    "mailboxColumn": [
+      "邮箱",
+      "Mailbox"
+    ],
+    "allMailboxes": [
+      "全部邮箱",
+      "All mailboxes"
+    ],
+    "fetchAllMailboxes": [
+      "全部收取",
+      "Fetch all"
+    ],
+    "mailboxCount": [
+      "共 {0} 个邮箱，{1} 个已开启自动收取。手动收取包括已暂停的邮箱。",
+      "{0} mailbox{0:es}, {1} fetching automatically. Manual fetches include paused mailboxes."
+    ],
+    "pauseFetching": [
+      "暂停自动收取",
+      "Pause auto-fetch"
+    ],
+    "resumeFetching": [
+      "开启自动收取",
+      "Resume auto-fetch"
+    ],
+    "confirmDeleteMailbox": [
+      "确定删除邮箱“{0}”吗？已导入的单据将保留。",
+      "Delete the mailbox “{0}”? Imported documents will be kept."
+    ],
+    "mailboxDeleted": [
+      "邮箱已删除，已导入的单据已保留。",
+      "Mailbox deleted. Imported documents were kept."
+    ],
+    "mailboxChanged": [
+      "邮箱设置已更改或邮箱已删除，请重新打开后核对。",
+      "The mailbox was changed or deleted. Reopen it to check the settings."
+    ],
+    "mailboxesFailed": [
+      "{0} 个邮箱收取失败。",
+      "Fetch failed for {0} mailbox{0:es}."
+    ],
+    "mailFolderMissing": [
+      "找不到邮箱文件夹「{0}」，请检查文件夹名称",
+      "Folder “{0}” was not found. Check the folder name."
+    ],
+    "mailServerError": [
+      "邮箱服务器返回错误：{0}",
+      "Mail server error: {0}"
+    ],
+    "mailboxResult": [
+      "{0} · {1}",
+      "{0} · {1}"
     ],
     "fetchNow": [
       "立即收取",
@@ -621,8 +881,8 @@
       "Mailbox settings"
     ],
     "anAdministratorSetsThisUpOnce": [
-      "由管理员配置一次。青账先看邮件有没有附件，再识别附件内容，只把发票和收据导入收件箱。不保存邮件正文，也不改变邮件的已读状态。",
-      "An administrator sets this up once. Billdesk checks attachments and imports only invoices and receipts. It leaves read status unchanged and never stores message bodies."
+      "管理员可为每个邮箱单独设置收取规则。青账只导入发票和收据附件，不保存邮件正文，也不改变邮件的已读状态。",
+      "Administrators can set a schedule for each mailbox. Billdesk imports only invoice and receipt attachments. It leaves read status unchanged and never stores message bodies."
     ],
     "emailProvider": [
       "邮箱服务商",
@@ -2633,12 +2893,12 @@
       "Last fetch failed: {0}"
     ],
     "selectFetchNowOrWaitFor": [
-      "点击「立即收取」或等待自动收取。",
-      "Select “Fetch now” or wait for the next automatic fetch."
+      "可立即收取单个邮箱，也可点击「全部收取」。",
+      "Select “Fetch now” for one mailbox or “Fetch all” for all mailboxes."
     ],
     "enterAndSaveTheMailboxSettings": [
-      "在下方填写收票邮箱后保存。",
-      "Enter and save the mailbox settings below."
+      "请添加收票邮箱并保存设置。",
+      "Add a mailbox and save its settings."
     ],
     "askYourAdministratorToSetUp": [
       "请联系管理员配置收票邮箱。",
@@ -3030,7 +3290,7 @@
     ],
     "viewMailbox": [
       "查看邮箱",
-      "View mailbox"
+      "View mailboxes"
     ],
     "fetchInvoiceAttachmentsFromYourFinance": [
       "定时收取财务邮箱里的发票附件，也可以立即收取。",

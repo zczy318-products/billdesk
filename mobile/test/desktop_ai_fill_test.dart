@@ -7,6 +7,7 @@ import 'package:billdesk_mobile/desktop/desktop_admin_panels.dart';
 import 'package:billdesk_mobile/desktop/desktop_api.dart';
 import 'package:billdesk_mobile/desktop/desktop_models.dart';
 import 'package:billdesk_mobile/desktop/desktop_review_dialog.dart';
+import 'package:billdesk_mobile/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,6 +38,7 @@ class _AiFixture extends DesktopApiClient {
     provider: 'bailian',
     baseUrl: _bailianUrl,
     model: 'qwen-plus',
+    visionModel: 'qwen3-vl-plus',
     enabled: true,
     hasApiKey: hasKey,
     providers: const [
@@ -45,6 +47,7 @@ class _AiFixture extends DesktopApiClient {
         name: '阿里云百炼',
         baseUrl: _bailianUrl,
         model: 'qwen-plus',
+        visionModel: 'qwen3-vl-plus',
       ),
       AiProvider(key: 'custom', name: '其他 OpenAI 兼容服务'),
     ],
@@ -61,6 +64,7 @@ class _AiFixture extends DesktopApiClient {
     required String provider,
     required String baseUrl,
     required String model,
+    String? visionModel,
     String? apiKey,
     required bool enabled,
   }) async {
@@ -68,11 +72,28 @@ class _AiFixture extends DesktopApiClient {
       'provider': provider,
       'base_url': baseUrl,
       'model': model,
+      'vision_model': visionModel,
       'api_key': apiKey,
       'enabled': enabled,
     });
     if ((apiKey ?? '').trim().isNotEmpty) hasKey = true;
     return current;
+  }
+
+  int visionCalls = 0;
+  final visionReply = Completer<List<VisionComparison>>();
+
+  @override
+  Future<List<VisionComparison>> checkVision(
+    DesktopDoc doc,
+    VisionTarget vision, {
+    required bool confirmImage,
+  }) {
+    expect(confirmImage, isTrue);
+    expect(doc.id, 7);
+    expect(vision.target, 'target-id');
+    visionCalls++;
+    return visionReply.future;
   }
 
   @override
@@ -250,9 +271,14 @@ void main() {
       'qwen-plus',
     );
 
+    await tester.enterText(
+      find.byKey(const Key('ai-vision-model')),
+      'custom-vision',
+    );
     await tester.tap(find.byKey(const Key('ai-save')));
     await tester.pumpAndSettle();
     expect(api.saved.single['api_key'], '');
+    expect(api.saved.single['vision_model'], 'custom-vision');
     expect(api.saved.single['base_url'], _bailianUrl);
     expect(api.saved.single['enabled'], isTrue);
     expect(find.text('已保存。'), findsOneWidget);
@@ -263,12 +289,82 @@ void main() {
     expect(find.text('连接成功：$_label。'), findsOneWidget);
   });
 
+  final visionStatus = AiStatus.fromJson({
+    'enabled': true,
+    'vision': {
+      'host': 'mock.example.test',
+      'model': 'vl-test',
+      'target': 'target-id',
+    },
+  });
+
+  testWidgets(
+    'image confirmation is per request and comparison never edits fields',
+    (tester) async {
+      final api = _AiFixture();
+      await mountReview(tester, api, status: visionStatus);
+      final check = find.byKey(const Key('review-ai-vision'));
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('mock.example.test'), findsOneWidget);
+      expect(find.textContaining('vl-test'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('vision-cancel')));
+      await tester.pumpAndSettle();
+      expect(api.visionCalls, 0);
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('vision-confirm')));
+      await tester.pumpAndSettle();
+      expect(api.visionCalls, 1);
+      await tester.enterText(
+        find.byKey(const Key('review-field-number')),
+        'manual',
+      );
+      api.visionReply.complete(const [
+        VisionComparison('number', 'OCR-1', 'VIS-2', true),
+        VisionComparison('total', '', '9', true),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('VIS-2'), findsOneWidget);
+      expect(find.textContaining(tr('Not detected')), findsOneWidget);
+      expect(fieldText(tester, 'number'), 'manual');
+      expect(fieldText(tester, 'total'), isEmpty);
+      expect(find.byKey(const Key('review-ai-tag-number')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'vision reports a localized error and permits another confirmation',
+    (tester) async {
+      final api = _AiFixture();
+      await mountReview(tester, api, status: visionStatus);
+      await tester.tap(find.byKey(const Key('review-ai-vision')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('vision-confirm')));
+      await tester.pumpAndSettle();
+      api.visionReply.completeError(
+        const DesktopApiException(409, 'vision_changed'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          tr(
+            'The document or model settings changed. Reopen the review and confirm again.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('vision_changed'), findsNothing);
+    },
+  );
+
   testWidgets('AI fill is hidden when the service is not enabled', (
     tester,
   ) async {
     final api = _AiFixture();
     await mountReview(tester, api, status: AiStatus.off);
     expect(find.byKey(const Key('review-ai-fill')), findsNothing);
+    expect(find.byKey(const Key('review-ai-vision')), findsNothing);
     expect(find.text('类别建议'), findsOneWidget);
   });
 

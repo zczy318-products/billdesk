@@ -38,6 +38,7 @@ import invoice_drop
 import document_links
 import ledger_backup
 import ai_assist
+import ai_vision
 import dashboard
 import mail_intake
 import web_routes
@@ -185,7 +186,8 @@ def process(row_id):
                           (text, json.dumps(fields, ensure_ascii=False), source, pages, basis,
                            dump_classification(meta), required, row_id))
                 companion_fields = fields
-            outcome, target = settle_companion(c, row_id, row["name"], row["kind"], row["content"], companion_fields)
+            outcome, target = settle_companion(c, row_id, row["name"], row["kind"], row["content"], companion_fields,
+                                               mailed=row["origin"] == mail_intake.ORIGIN)
             status = {"attached": "linked", "mismatch": "mismatch"}.get(outcome, "review")
             if outcome == "attached":
                 c.execute("UPDATE docs SET detail=? WHERE id=?", (f"linked:{target}", row_id))
@@ -292,7 +294,9 @@ def prefers_english(request: Request) -> bool:
 
 
 def service_text(request: Request, text: str) -> str:
-    return _ENGLISH.get(text, text) if prefers_english(request) else text
+    if prefers_english(request):
+        return _ENGLISH.get(text, text)
+    return _CHINESE.get(text, text) if request.url.path.startswith('/api/mail/') else text
 
 
 _CHINESE = {translation: original for original, translation in _ENGLISH.items()}
@@ -455,7 +459,7 @@ def mail_visible_docs(member, ids):
     return set(ids) if scope is None else visible_doc_ids(scope, ids)
 
 
-mail_intake.register_routes(app, auth, mail, mail_visible_docs)
+mail_intake.register_routes(app, auth, mail, mail_visible_docs, service_text)
 backups = ledger_backup.Backups(db, lambda: DATA, mail)
 backups.register(app, auth)
 
@@ -482,6 +486,21 @@ def ai_fill(row_id: int, body: AiFillBody, scope=Depends(member_scope)):
         return {**result, **ai_assist.analyze(row["raw"], present_fields(row["fields"]), result["fields"], clients)}
     except ai_assist.AiError as exc:
         raise HTTPException(502, exc.message) from None
+
+
+@app.post("/api/docs/{row_id}/ai-vision")
+def ai_vision_check(row_id: int, body: ai_vision.VisionRequest, actor=Depends(auth.require_member)):
+    def current(columns):
+        with db() as c:
+            row = require(c, row_id, "digest,revision,status,pages,raw" + columns, actor_scope(c, actor))
+        ai_vision.validate_document(row, body)
+        return row
+
+    row = current(",kind,content")
+    ocr, images = workers.submit(ai_vision.prepare, row).result()
+    # Rendering may have waited behind a batch import. Recheck visibility before sending.
+    current("")
+    return ai_vision.check(assistant, body, ocr, images)
 
 
 async def read_upload(file):
@@ -641,7 +660,7 @@ def party_conflict(c, doc_id, fields, approved=None):
 COMPANION_KINDS = ("application/pdf", "application/xml", "application/ofd")
 
 
-def match_companion(c, doc_id, fields, kind):
+def match_companion(c, doc_id, fields, kind, *, mailed=False):
     """Match a PDF, XML or OFD original to one ledger row, or flag a contradictory original."""
     if kind not in COMPANION_KINDS or fields.get("document_type") != "invoice":
         return None, None
@@ -652,9 +671,9 @@ def match_companion(c, doc_id, fields, kind):
     total = fields.get("total") or ""
     if not (number and supplier and dated and total) or currency not in CURRENCIES:
         return None, None
-    others = [other for other in COMPANION_KINDS if other != kind]
+    others = [other for other in COMPANION_KINDS if mailed or other != kind]
     rows = c.execute(
-        f"""SELECT id, fields FROM docs WHERE id!=? AND kind IN ({",".join("?" * len(others))})
+        f"""SELECT id, fields, kind, origin FROM docs WHERE id!=? AND kind IN ({",".join("?" * len(others))})
             AND status IN ('review','approved') ORDER BY id""",
         (doc_id, *others),
     ).fetchall()
@@ -673,6 +692,11 @@ def match_companion(c, doc_id, fields, kind):
             _same_amount(fields.get(key), other.get(key))
             for key in ("total", "tax", "subtotal", "paid", "balance")
         )
+        if row["kind"] == kind:
+            # Same-format mail can conflict, but only complementary originals can be linked.
+            if row["origin"] == mail_intake.ORIGIN and not amounts_ok:
+                return "mismatch", row["id"]
+            continue
         ids_ok = all(
             not _norm_party(fields.get(key)) or not _norm_party(other.get(key))
             or _norm_party(fields.get(key)) == _norm_party(other.get(key))
@@ -696,10 +720,10 @@ def _attach_bytes(c, doc_id, name, kind, data):
     return digest
 
 
-def settle_companion(c, doc_id, name, kind, data, fields):
+def settle_companion(c, doc_id, name, kind, data, fields, *, mailed=False):
     if kind not in COMPANION_KINDS:
         return None, None
-    decision, other = match_companion(c, doc_id, fields, kind)
+    decision, other = match_companion(c, doc_id, fields, kind, mailed=mailed)
     if not decision or not other:
         return None, None
     if decision == "attach" and canonical_type(fields.get("document_type")) in BLOCKED_TYPES:
@@ -3063,7 +3087,7 @@ def drop_ready():
 
 
 dashboard.register_routes(app, member_scope, service_text, dashboard.Dashboard(
-    docs=dashboard_docs, review_queue=review_queue, mail_status=mail.status, drop_ready=drop_ready,
+    docs=dashboard_docs, review_queue=review_queue, mail_status=mail.overview, drop_ready=drop_ready,
     money=_money, currency=_currency, currency_order=_currency_order, entity=_entity, entity_order=_entity_order,
     invoice_month=_invoice_month, deductible=deductible_vat,
 ))
