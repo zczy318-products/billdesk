@@ -110,6 +110,8 @@ def read_tree(name, number):
 
 
 def collect(mode, dest):
+    if os.path.lexists(ROOT / 'scripts/enterprise-resources.txt'):
+        raise Rejected('Cannot publish an enterprise build as community source')
     if mode:
         index = {}
         for entry in git('ls-files', '--stage', '-z').split(b'\0')[:-1]:

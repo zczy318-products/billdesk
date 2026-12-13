@@ -24,6 +24,7 @@ app.py
 browser/aliyun/detail.js
 browser/aliyun/pdf.js
 browser/aliyun/rows.js
+browser/form-demo.html
 client_classification.py
 dashboard.py
 docs/macos-distribution.md

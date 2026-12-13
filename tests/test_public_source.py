@@ -54,6 +54,11 @@ class PublicationTest(unittest.TestCase):
         self.assertFalse(any(n.startswith(('docs/internal/', 'docs/research/', 'scripts/installers/',
                                            'PRE_ERP_HANDOFF', '.git/')) for n in names))
 
+    def test_enterprise_build_cannot_be_exported_with_a_community_manifest(self):
+        (self.root / 'scripts/enterprise-resources.txt').write_text('browser/example.js\n')
+        self.assertIn('enterprise', self.invoke('--output', self.output, ok=False))
+        self.assertFalse(self.output.exists())
+
     def test_exact_root_and_round_trip_with_real_gitleaks(self):
         for name in ('.git/config', 'docs/internal/note.md', 'scripts/unreviewed.py', 'bootstrap.token'):
             path = self.root / name
